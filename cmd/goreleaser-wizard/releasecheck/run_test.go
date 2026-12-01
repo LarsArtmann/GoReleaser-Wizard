@@ -125,10 +125,11 @@ func TestRunSendsStateAndQuestionsAndDecides(t *testing.T) {
 	}
 
 	for _, name := range []string{
-		"change_kind_c1",
-		"change_kind_reversed_c1",
+		"change_kind_a1b2c3d",
+		"change_kind_reversed_a1b2c3d",
 		"aggregate_breaks",
-		"aggregate_unfinished",
+		"unfinished_migration",
+		"unfinished_partial",
 	} {
 		if _, ok := request.Questions[name]; !ok {
 			t.Errorf("question %q missing from the request", name)
@@ -202,7 +203,7 @@ func TestRunOfflineReportsFactsOnly(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	if calls != 0 || result.Asked || result.Verdict.Bump != releasecheck.BumpNone {
+	if calls != 0 || result.Asked || result.Verdict.Bump != "" {
 		t.Errorf("offline: calls=%d asked=%v bump=%s", calls, result.Asked, result.Verdict.Bump)
 	}
 

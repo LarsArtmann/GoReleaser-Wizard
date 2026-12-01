@@ -34,7 +34,7 @@ const (
 
 // ErrMissingAPIKey is returned before any request when the key is empty, so a
 // missing secret surfaces as a configuration error, not as a failed judgment.
-var ErrMissingAPIKey = errors.New("typesafe: API key is empty")
+var ErrMissingAPIKey = errors.New("typesafe: API key is empty; set TYPESAFE_API_KEY")
 
 // Client calls the System One API.
 type Client struct {

@@ -203,7 +203,7 @@ func TestDecide(t *testing.T) {
 			wantBump:    BumpMinor,
 			wantVersion: "v1.3.0",
 			wantReview:  true,
-			wantIn:      "weak judgment",
+			wantIn:      "rests only on weak judgments",
 		},
 		{
 			name: "a weak judgment below a strong one does not block",

@@ -302,16 +302,10 @@ func reviewReasons(v Verdict) []string {
 		}
 	}
 
-	for _, item := range v.Items {
-		if item.DecisiveKind != v.HighestKind || v.HighestKind == KindInternal || !item.Agrees {
-			continue
-		}
-
-		if item.Confidence < confidentThreshold {
-			reasons = append(reasons, fmt.Sprintf(
-				"%q decides the %s release on a weak judgment (confidence %.2f)",
-				truncate(item.Text, 80), v.HighestKind, item.Confidence))
-		}
+	if decisive, confident := v.restsOnConfidentJudgment(); !confident {
+		reasons = append(reasons, fmt.Sprintf(
+			"the %s release rests only on weak judgments (best confidence %.2f), starting with %q",
+			v.HighestKind, decisive.Confidence, truncate(decisive.Text, 80)))
 	}
 
 	if v.AggregateBump.Rank() > v.Bump.Rank() {
@@ -325,6 +319,29 @@ func reviewReasons(v Verdict) []string {
 	}
 
 	return reasons
+}
+
+// restsOnConfidentJudgment reports the item that sets the bump and whether
+// any item of that kind was judged with confidence. A bump that rests only on
+// weak judgments is a guess and goes to review; one confident item carries it.
+func (v Verdict) restsOnConfidentJudgment() (decisive ItemJudgment, confident bool) {
+	best := ItemJudgment{Confidence: -1}
+
+	for _, item := range v.Items {
+		if item.DecisiveKind != v.HighestKind || v.HighestKind == KindInternal || !item.Agrees {
+			continue
+		}
+
+		if item.Confidence >= confidentThreshold {
+			confident = true
+		}
+
+		if item.Confidence > best.Confidence {
+			best = item
+		}
+	}
+
+	return best, confident
 }
 
 // notes lists aggregate probabilities that sit in the unsettled band for a

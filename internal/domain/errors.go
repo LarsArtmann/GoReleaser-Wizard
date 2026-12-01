@@ -117,6 +117,7 @@ const (
 	ErrRegistryAccessDenied ErrorCode = "REGISTRY_ACCESS_DENIED"
 	ErrGitHubAPIError       ErrorCode = "GITHUB_API_ERROR"
 	ErrTypeSafeAPIError     ErrorCode = "TYPESAFE_API_ERROR"
+	ErrForgejoAPIError      ErrorCode = "FORGEJO_API_ERROR"
 )
 
 // Error implements the error interface.

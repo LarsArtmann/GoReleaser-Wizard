@@ -134,12 +134,11 @@ func validateProjectStructure(results *ValidationResults) {
 
 		return
 	} else if !exists {
-		results.AddError(NewValidationError(
+		results.FailProject(NewValidationError(
 			"MISSING_DEPENDENCY",
 			"go.mod not found",
 			"Run 'go mod init' to initialize Go module",
 		).WithContext("go.mod"))
-		results.ProjectValid = false
 
 		return
 	}
@@ -185,12 +184,11 @@ func validateProjectStructure(results *ValidationResults) {
 			}
 		}
 
-		results.AddError(NewValidationError(
+		results.FailProject(NewValidationError(
 			"INVALID_PROJECT_STRUCTURE",
 			"Main directory not found",
 			"Create cmd directory with main package",
 		).WithContext(mainPath))
-		results.ProjectValid = false
 
 		return
 	}

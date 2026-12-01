@@ -52,8 +52,7 @@ func (jf *JobFactory) CreateFullWizardJobs(config *ProjectConfig, force bool) []
 	}
 
 	// Add Dockerfile generation job when Docker support is enabled
-	dockerJobs := jf.dockerfileJobs(config, force)
-	jobs = append(jobs, dockerJobs...)
+	jobs = append(jobs, jf.dockerfileJobs(config, force)...)
 
 	return jobs
 }
@@ -76,7 +75,7 @@ func (jf *JobFactory) CreateConfigOnlyJobs(config *ProjectConfig, force bool) []
 		NewConfigGenerationJob(config, force, jf.logger),
 	}
 
-		jobs = append(jobs, jf.dockerfileJobs(config, force)...)
+	jobs = append(jobs, jf.dockerfileJobs(config, force)...)
 
 	return jobs
 }

@@ -179,9 +179,9 @@ func TestCollectPicksNewestSemanticVersionTag(t *testing.T) {
 
 	runner := &fakeRunner{responses: map[string]string{
 		"tag --merged HEAD --sort=-v:refname":                                      "v2.0.0-rc.1\nv1.10.0\nv1.9.0\nlint/v0.6.1\ncharts/echarts/v1.28.0\nnightly\n",
-		"rev-list --count v2.0.0-rc.1..HEAD":                                       "3",
-		"log -1 --format=%cs v2.0.0-rc.1":                                          "2026-11-30",
-		"log --no-merges --format=@@%h%x09%cs%x09%s --name-only v2.0.0-rc.1..HEAD": "",
+		"rev-list --count v1.10.0..HEAD":                                       "3",
+		"log -1 --format=%cs v1.10.0":                                          "2026-11-30",
+		"log --no-merges --format=@@%h%x09%cs%x09%s --name-only v1.10.0..HEAD": "",
 	}}
 
 	state, facts, err := Collect(
@@ -192,8 +192,8 @@ func TestCollectPicksNewestSemanticVersionTag(t *testing.T) {
 		t.Fatalf("Collect: %v", err)
 	}
 
-	if facts.Tag != "v2.0.0-rc.1" || state.CurrentVersion != "v2.0.0-rc.1" {
-		t.Errorf("tag = %q, want the newest semantic version v2.0.0-rc.1", facts.Tag)
+	if facts.Tag != "v1.10.0" || state.CurrentVersion != "v1.10.0" {
+		t.Errorf("tag = %q, want the newest stable semantic version; pre-releases are not a release baseline", facts.Tag)
 	}
 }
 

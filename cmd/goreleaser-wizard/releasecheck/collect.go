@@ -384,7 +384,7 @@ var (
 		"CHANGELOG.yml",
 		"CHANGELOG.yaml",
 	}
-	versionHeaderPattern = regexp.MustCompile(`\[(?:(?i:unreleased)|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\s*-\s*[0-9-]+)?)\]`)
+	versionHeaderPattern = regexp.MustCompile(`\[((?i:unreleased)|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\s*-\s*[0-9-]+)?)\]`)
 	versionCore          = regexp.MustCompile(`(\d+)\.(\d+)\.(\d+)`)
 	placeholderBullet    = regexp.MustCompile(`(?i)^(nothing yet\.?|no changes\.?|tbd\.?|n/?a\.?)$`)
 )

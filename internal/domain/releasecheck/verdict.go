@@ -302,7 +302,7 @@ func reviewReasons(v Verdict) []string {
 		}
 	}
 
-	if decisive, confident := v.restsOnConfidentJudgment(); !confident {
+	if decisive, confident := v.restsOnConfidentJudgment(); !confident && decisive.Confidence >= 0 {
 		reasons = append(reasons, fmt.Sprintf(
 			"the %s release rests only on weak judgments (best confidence %.2f), starting with %q",
 			v.HighestKind, decisive.Confidence, truncate(decisive.Text, 80)))
@@ -324,6 +324,8 @@ func reviewReasons(v Verdict) []string {
 // restsOnConfidentJudgment reports the item that sets the bump and whether
 // any item of that kind was judged with confidence. A bump that rests only on
 // weak judgments is a guess and goes to review; one confident item carries it.
+// With no item of that kind (nothing user-facing) the confidence reads -1 and
+// the caller skips the rule.
 func (v Verdict) restsOnConfidentJudgment() (decisive ItemJudgment, confident bool) {
 	best := ItemJudgment{Confidence: -1}
 

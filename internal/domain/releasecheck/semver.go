@@ -65,6 +65,7 @@ func (v Version) Next(bump Bump) Version {
 		next.Patch = 0
 	case BumpPatch:
 		next.Patch++
+	case BumpNone:
 	}
 
 	return next

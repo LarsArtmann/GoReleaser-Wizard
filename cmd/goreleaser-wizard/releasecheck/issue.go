@@ -156,6 +156,7 @@ func EnsureIssue(
 // issueWithBody is the payload shape of a read and a create.
 type issueWithBody struct {
 	ForgejoIssue
+
 	Body string `json:"body"`
 }
 

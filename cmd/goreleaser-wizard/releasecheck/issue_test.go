@@ -56,7 +56,7 @@ func (f *fakeForgejo) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 			}
 		}
 
-		_ = json.NewEncoder(writer).Encode(found)
+		writeJSON(writer, found)
 	case http.MethodPost:
 		var payload map[string]string
 		_ = json.NewDecoder(request.Body).Decode(&payload)
@@ -67,7 +67,7 @@ func (f *fakeForgejo) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 			Body:         payload["body"],
 		}
 		f.issues = append(f.issues, issue)
-		_ = json.NewEncoder(writer).Encode(issue)
+		writeJSON(writer, issue)
 	case http.MethodPatch:
 		var payload map[string]string
 		_ = json.NewDecoder(request.Body).Decode(&payload)
@@ -243,5 +243,11 @@ func TestResolveForgejoIssueConfig(t *testing.T) {
 	_, err = ResolveForgejoIssueConfig("https://x", "demo", "tok", getenv)
 	if err == nil || !strings.Contains(err.Error(), "owner/name") {
 		t.Errorf("a repository without an owner should fail: %v", err)
+	}
+}
+
+func writeJSON(writer http.ResponseWriter, value any) {
+	if err := json.NewEncoder(writer).Encode(value); err != nil {
+		http.Error(writer, err.Error(), http.StatusInternalServerError)
 	}
 }

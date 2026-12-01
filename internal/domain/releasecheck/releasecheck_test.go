@@ -190,6 +190,40 @@ func TestDecide(t *testing.T) {
 			wantVersion: "v1.3.0",
 		},
 		{
+			name: "a weak judgment that decides the bump goes to review",
+			state: func() State {
+				change := Change{ID: "c3", Subject: "three"}
+
+				return state("v1.2.3", change)
+			}(),
+			answers: map[string]Answer{
+				changeKindPrefix + "c3":         {Type: "choice", Choice: string(KindCapability), Confidence: 0.4},
+				changeKindReversedPrefix + "c3": {Type: "choice", Choice: string(KindCapability), Confidence: 0.45},
+			},
+			wantBump:    BumpMinor,
+			wantVersion: "v1.3.0",
+			wantReview:  true,
+			wantIn:      "weak judgment",
+		},
+		{
+			name: "a weak judgment below a strong one does not block",
+			state: func() State {
+				change := Change{ID: "d4", Subject: "four"}
+
+				return state("v1.2.3", change, one)
+			}(),
+			answers: func() map[string]Answer {
+				got := answers(state("v1.2.3", one), KindBreaking, nil, nil)
+				got[changeKindPrefix+"d4"] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.4}
+				got[changeKindReversedPrefix+"d4"] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.4}
+
+				return got
+			}(),
+			wantBump:    BumpMajor,
+			wantVersion: "v2.0.0",
+			wantReview:  false,
+		},
+		{
 			name:        "breaking is a major after 1.0",
 			state:       state("v1.2.3", one),
 			answers:     answers(state("v1.2.3", one), KindBreaking, nil, nil),
@@ -207,8 +241,8 @@ func TestDecide(t *testing.T) {
 			name: "highest kind wins across changes", state: state("v0.3.0", one, two),
 			answers: func() map[string]Answer {
 				got := answers(state("v0.3.0", one, two), KindFix, nil, nil)
-				got[changeKindPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability)}
-				got[changeKindReversedPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability)}
+				got[changeKindPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability), Confidence: 0.9}
+				got[changeKindReversedPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability), Confidence: 0.9}
 
 				return got
 			}(),
@@ -228,8 +262,8 @@ func TestDecide(t *testing.T) {
 			name: "disputed change below the highest kind does not block", state: state("v1.2.3", one, two),
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3", one, two), KindBreaking, nil, nil)
-				got[changeKindPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindFix)}
-				got[changeKindReversedPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindInternal)}
+				got[changeKindPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.9}
+				got[changeKindReversedPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindInternal), Confidence: 0.9}
 
 				return got
 			}(),
@@ -529,11 +563,11 @@ func TestQuestionsAndDecideAgreeOnNames(t *testing.T) {
 	}
 
 	for _, change := range state.Changes {
-		answered[changeKindPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix)}
-		answered[changeKindReversedPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix)}
+		answered[changeKindPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.9}
+		answered[changeKindReversedPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.9}
 	}
 
-	answered[entryKindPrefix+"e1"] = Answer{Type: "choice", Choice: string(KindInternal)}
+	answered[entryKindPrefix+"e1"] = Answer{Type: "choice", Choice: string(KindInternal), Confidence: 0.9}
 
 	verdict, err := Decide(state, answered)
 	if err != nil {

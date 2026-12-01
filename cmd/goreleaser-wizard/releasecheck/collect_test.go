@@ -178,7 +178,7 @@ func TestCollectPicksNewestSemanticVersionTag(t *testing.T) {
 	t.Parallel()
 
 	runner := &fakeRunner{responses: map[string]string{
-		"tag --merged HEAD --sort=-v:refname":                                      "v1.9.0\nv1.10.0\nv2.0.0-rc.1\nlint/v0.6.1\ncharts/echarts/v1.28.0\nnightly\n",
+		"tag --merged HEAD --sort=-v:refname":                                      "v2.0.0-rc.1\nv1.10.0\nv1.9.0\nlint/v0.6.1\ncharts/echarts/v1.28.0\nnightly\n",
 		"rev-list --count v2.0.0-rc.1..HEAD":                                       "3",
 		"log -1 --format=%cs v2.0.0-rc.1":                                          "2026-11-30",
 		"log --no-merges --format=@@%h%x09%cs%x09%s --name-only v2.0.0-rc.1..HEAD": "",
@@ -302,6 +302,7 @@ func TestChangelogSectionRules(t *testing.T) {
 			changelog: "## [0.1.0] - 2026-11-20\n\n### Added\n\n- a\n",
 			tag:       "",
 			wantCount: 1,
+			wantSource: "## [0.1.0] - 2026-11-20",
 		},
 		{
 			name:       "intro sections are skipped",
@@ -373,7 +374,7 @@ func TestAreaOfAndSizeBucket(t *testing.T) {
 		t.Error("summarizeAreas(nil) should stay nil so the field is omitted")
 	}
 
-	if sizeBucket(nil) != "small" || sizeBucket(make([]string, 8)) != "large" {
+	if sizeBucket(nil) != "small" || sizeBucket(make([]string, 8)) != "medium" || sizeBucket(make([]string, 9)) != "large" {
 		t.Error("sizeBucket bounds changed")
 	}
 }

@@ -9,9 +9,7 @@
 package releasecheck
 
 import (
-	"encoding/json/v2"
 	"errors"
-	"fmt"
 )
 
 // ChangeKind is what a single change means for the people who use a project.
@@ -146,15 +144,6 @@ type Answer struct {
 	Noul          float64            `json:"noul"`
 }
 
-// MarshalState renders a State as the JSON object sent to the model.
-func MarshalState(state State) ([]byte, error) {
-	raw, err := json.Marshal(state)
-	if err != nil {
-		return nil, fmt.Errorf("marshal release-check state: %w", err)
-	}
-
-	return raw, nil
-}
 
 // Errors surfaced by Decide. A missing or unknown answer is a failure of the
 // judgment, never a reading of the change.

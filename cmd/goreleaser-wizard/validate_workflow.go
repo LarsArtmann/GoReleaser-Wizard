@@ -23,12 +23,11 @@ func validateWorkflowContent(workflowPath string, results *ValidationResults) er
 	requiredElements := []string{"name:", "on:", "jobs:"}
 	for _, element := range requiredElements {
 		if !strings.Contains(content, element) {
-			results.Warnings = append(results.Warnings,
-				NewTemplateError(
-					"TEMPLATE_EXECUTION_FAILED",
-					"Missing workflow element",
-					"Workflow missing required element: "+element,
-				).WithContext(workflowPath))
+			results.AddWarning(NewTemplateError(
+				"TEMPLATE_EXECUTION_FAILED",
+				"Missing workflow element",
+				"Workflow missing required element: "+element,
+			).WithContext(workflowPath))
 		}
 	}
 

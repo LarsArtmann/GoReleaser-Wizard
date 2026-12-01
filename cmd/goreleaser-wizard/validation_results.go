@@ -15,6 +15,16 @@ type ValidationResults struct {
 	Recommendations []string
 }
 
+// AddError records a validation error.
+func (vr *ValidationResults) AddError(err *DomainError) {
+	vr.Errors = append(vr.Errors, err)
+}
+
+// AddWarning records a validation warning.
+func (vr *ValidationResults) AddWarning(warning *DomainError) {
+	vr.Warnings = append(vr.Warnings, warning)
+}
+
 // GetExitCode returns appropriate exit code.
 func (vr *ValidationResults) GetExitCode() int {
 	if len(vr.Errors) > 0 {

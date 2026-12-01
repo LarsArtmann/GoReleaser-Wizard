@@ -641,13 +641,13 @@ func (wl WarningLevel) GetPriority() int {
 // levelPriority ranks severity words for sorting; unknown levels sort last.
 func levelPriority(level string) int {
 	switch level {
-	case "critical":
+	case string(ErrorLevelCritical):
 		return 4
-	case "high":
+	case string(ErrorLevelHigh):
 		return 3
-	case "medium":
+	case string(ErrorLevelMedium):
 		return 2
-	case "low":
+	case string(ErrorLevelLow):
 		return 1
 	default:
 		return 0

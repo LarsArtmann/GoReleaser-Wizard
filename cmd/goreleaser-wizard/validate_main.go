@@ -16,26 +16,24 @@ func validateGoReleaserConfig(results *ValidationResults) error {
 	// Check if config exists
 	exists, err := fileSystemRepo.FileExists(context.Background(), configPath)
 	if err != nil {
-		results.Errors = append(results.Errors,
-			NewSystemError(
-				"FILE_READ_FAILED",
-				"Failed to check configuration file",
-				"Cannot access "+configPath,
-				err,
-			).WithContext(configPath))
+		results.AddError(NewSystemError(
+			"FILE_READ_FAILED",
+			"Failed to check configuration file",
+			"Cannot access "+configPath,
+			err,
+		).WithContext(configPath))
 
 		return nil
 	}
 
 	results.ConfigExists = exists
 	if !exists {
-		results.Errors = append(results.Errors,
-			NewSystemError(
-				"FILE_NOT_FOUND",
-				"Configuration file not found",
-				configPath+" does not exist",
-				nil,
-			).WithContext(configPath))
+		results.AddError(NewSystemError(
+			"FILE_NOT_FOUND",
+			"Configuration file not found",
+			configPath+" does not exist",
+			nil,
+		).WithContext(configPath))
 		results.Recommendations = append(results.Recommendations,
 			"Run 'goreleaser-wizard init' to create configuration")
 
@@ -63,22 +61,20 @@ func validateGoReleaserConfig(results *ValidationResults) error {
 		cmd := exec.CommandContext(ctx, "goreleaser", "check", "--config", configPath)
 		if output, err := cmd.CombinedOutput(); err != nil {
 			results.ConfigValid = false
-			results.Errors = append(results.Errors,
-				NewValidationError(
-					"INVALID_CONFIGURATION",
-					"GoReleaser configuration is invalid",
-					string(output),
-				).WithContext(configPath))
+			results.AddError(NewValidationError(
+				"INVALID_CONFIGURATION",
+				"GoReleaser configuration is invalid",
+				string(output),
+			).WithContext(configPath))
 		} else {
 			results.ConfigValid = true
 		}
 	} else {
-		results.Warnings = append(results.Warnings,
-			NewValidationError(
-				"EXTERNAL_TOOL_NOT_FOUND",
-				"GoReleaser not found",
-				"Install GoReleaser for configuration validation",
-			))
+		results.AddWarning(NewValidationError(
+			"EXTERNAL_TOOL_NOT_FOUND",
+			"GoReleaser not found",
+			"Install GoReleaser for configuration validation",
+		))
 		// Assume valid if no goreleaser available
 		results.ConfigValid = true
 	}
@@ -93,13 +89,12 @@ func validateGitHubActions(results *ValidationResults) {
 	// Check if workflow exists
 	exists, err := fileSystemRepo.FileExists(context.Background(), workflowPath)
 	if err != nil {
-		results.Errors = append(results.Errors,
-			NewSystemError(
-				"FILE_READ_FAILED",
-				"Failed to check workflow file",
-				"Cannot access "+workflowPath,
-				err,
-			).WithContext(workflowPath))
+		results.AddError(NewSystemError(
+			"FILE_READ_FAILED",
+			"Failed to check workflow file",
+			"Cannot access "+workflowPath,
+			err,
+		).WithContext(workflowPath))
 
 		return
 	}
@@ -117,7 +112,7 @@ func validateGitHubActions(results *ValidationResults) {
 		results.ActionsValid = false
 
 		if domainErr, ok := errors.AsType[*DomainError](err); ok {
-			results.Errors = append(results.Errors, domainErr)
+			results.AddError(domainErr)
 		}
 
 		return
@@ -130,22 +125,20 @@ func validateGitHubActions(results *ValidationResults) {
 func validateProjectStructure(results *ValidationResults) {
 	// Check for go.mod
 	if exists, err := fileSystemRepo.FileExists(context.Background(), "go.mod"); err != nil {
-		results.Errors = append(results.Errors,
-			NewSystemError(
-				"FILE_READ_FAILED",
-				"Failed to check go.mod",
-				"Cannot access go.mod file",
-				err,
-			).WithContext("go.mod"))
+		results.AddError(NewSystemError(
+			"FILE_READ_FAILED",
+			"Failed to check go.mod",
+			"Cannot access go.mod file",
+			err,
+		).WithContext("go.mod"))
 
 		return
 	} else if !exists {
-		results.Errors = append(results.Errors,
-			NewValidationError(
-				"MISSING_DEPENDENCY",
-				"go.mod not found",
-				"Run 'go mod init' to initialize Go module",
-			).WithContext("go.mod"))
+		results.AddError(NewValidationError(
+			"MISSING_DEPENDENCY",
+			"go.mod not found",
+			"Run 'go mod init' to initialize Go module",
+		).WithContext("go.mod"))
 		results.ProjectValid = false
 
 		return
@@ -154,13 +147,12 @@ func validateProjectStructure(results *ValidationResults) {
 	// Check for main.go directory
 	mainPath := "cmd"
 	if exists, err := fileSystemRepo.DirExists(context.Background(), mainPath); err != nil {
-		results.Errors = append(results.Errors,
-			NewSystemError(
-				"FILE_READ_FAILED",
-				"Failed to check main directory",
-				"Cannot access "+mainPath,
-				err,
-			).WithContext(mainPath))
+		results.AddError(NewSystemError(
+			"FILE_READ_FAILED",
+			"Failed to check main directory",
+			"Cannot access "+mainPath,
+			err,
+		).WithContext(mainPath))
 
 		return
 	} else if !exists {
@@ -171,36 +163,33 @@ func validateProjectStructure(results *ValidationResults) {
 			if err != nil {
 				// A failed stat is not "missing": report it and keep checking
 				// the remaining alternatives instead of silently skipping.
-				results.Warnings = append(results.Warnings,
-					NewSystemError(
-						"FILE_READ_FAILED",
-						"Failed to check alternative main directory",
-						"Cannot access "+alt,
-						err,
-					).WithContext(alt))
+				results.AddWarning(NewSystemError(
+					"FILE_READ_FAILED",
+					"Failed to check alternative main directory",
+					"Cannot access "+alt,
+					err,
+				).WithContext(alt))
 
 				continue
 			}
 
 			if altExists {
-				results.Warnings = append(results.Warnings,
-					NewValidationError(
-						"INVALID_PROJECT_STRUCTURE",
-						"Non-standard main directory",
-						fmt.Sprintf("Found %s instead of %s", alt, mainPath),
-					).WithContext(alt))
+				results.AddWarning(NewValidationError(
+					"INVALID_PROJECT_STRUCTURE",
+					"Non-standard main directory",
+					fmt.Sprintf("Found %s instead of %s", alt, mainPath),
+				).WithContext(alt))
 				results.ProjectValid = true
 
 				return
 			}
 		}
 
-		results.Errors = append(results.Errors,
-			NewValidationError(
-				"INVALID_PROJECT_STRUCTURE",
-				"Main directory not found",
-				"Create cmd directory with main package",
-			).WithContext(mainPath))
+		results.AddError(NewValidationError(
+			"INVALID_PROJECT_STRUCTURE",
+			"Main directory not found",
+			"Create cmd directory with main package",
+		).WithContext(mainPath))
 		results.ProjectValid = false
 
 		return
@@ -245,12 +234,11 @@ func hasValidYAMLStructure(lines []string) bool {
 }
 
 func addValidationError(results *ValidationResults, filePath, title, details string) error {
-	results.Errors = append(results.Errors,
-		NewValidationError(
-			"INVALID_FILE_FORMAT",
-			title,
-			details,
-		).WithContext(filePath))
+	results.AddError(NewValidationError(
+		"INVALID_FILE_FORMAT",
+		title,
+		details,
+	).WithContext(filePath))
 
 	return nil
 }

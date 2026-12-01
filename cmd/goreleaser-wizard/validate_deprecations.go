@@ -159,30 +159,29 @@ func validateDeprecations(results *ValidationResults, path string) {
 	findings, err := detectDeprecatedKeysInFile(path)
 	if err != nil {
 		if domainErr, ok := errors.AsType[*domain.DomainError](err); ok {
-			results.Warnings = append(results.Warnings, domainErr)
+			results.AddWarning(domainErr)
 		}
 
 		return
 	}
 
 	for _, finding := range findings {
-		results.Warnings = append(results.Warnings,
-			NewValidationError(
-				"DEPRECATED_KEY",
-				fmt.Sprintf(
-					"Deprecated key %q at %s:%d",
-					finding.Key, path, finding.Line,
-				),
-				fmt.Sprintf(
-					"GoReleaser v2.17 deprecated %q; migrate to %q before the next major release removes it",
-					finding.Key, finding.Replacement,
-				),
-			).
-				WithContext(fmt.Sprintf("%s:%d", path, finding.Line)).
-				WithSuggestion(fmt.Sprintf(
-					"Replace %q with %q (before→after hints in docs/goreleaser-guide.md; full list: %s)",
-					finding.Key, finding.Replacement, deprecationDocURL(finding.Key),
-				)))
+		results.AddWarning(NewValidationError(
+			"DEPRECATED_KEY",
+			fmt.Sprintf(
+				"Deprecated key %q at %s:%d",
+				finding.Key, path, finding.Line,
+			),
+			fmt.Sprintf(
+				"GoReleaser v2.17 deprecated %q; migrate to %q before the next major release removes it",
+				finding.Key, finding.Replacement,
+			),
+		).
+			WithContext(fmt.Sprintf("%s:%d", path, finding.Line)).
+			WithSuggestion(fmt.Sprintf(
+				"Replace %q with %q (before→after hints in docs/goreleaser-guide.md; full list: %s)",
+				finding.Key, finding.Replacement, deprecationDocURL(finding.Key),
+			)))
 
 		results.Recommendations = append(results.Recommendations,
 			fmt.Sprintf("Migrate %s:%d from %q to %q", path, finding.Line, finding.Key, finding.Replacement))

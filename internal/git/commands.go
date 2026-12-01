@@ -289,14 +289,7 @@ type VersionInfo struct {
 
 // GetMajorVersion extracts major version from version string.
 func GetMajorVersion(version string) string {
-	version = stripVersionPrefix(version)
-
-	parts := strings.Split(version, ".")
-	if len(parts) > 0 {
-		return parts[0]
-	}
-
-	return "0"
+	return splitVersion(version)[0]
 }
 
 // GetCurrentDate returns current date in YYYY-MM-DD format.
@@ -327,9 +320,8 @@ func GetGitHubRepo() string {
 // It removes the 'v' prefix if present, splits the version string,
 // and returns the version with the patch number incremented and "-next" suffix.
 func IncPatchVersion(v string) string {
-	v = stripVersionPrefix(v)
-
-	parts := strings.Split(v, ".")
+	parts := splitVersion(v)
+	v = strings.Join(parts, ".")
 	if len(parts) == 3 {
 		patch := 0
 		if len(parts) > 2 {
@@ -343,9 +335,13 @@ func IncPatchVersion(v string) string {
 	return v + "-next"
 }
 
+// splitVersion splits a version string into its dot-separated components,
+// with the leading "v" removed.
+func splitVersion(version string) []string {
+	return strings.Split(stripVersionPrefix(version), ".")
+}
+
 // stripVersionPrefix removes the leading "v" from a semantic-version-like string.
-// It centralises the prefix handling used by GetMajorVersion and IncPatchVersion so
-// the two callers stay in lockstep if the prefix convention ever changes.
 func stripVersionPrefix(version string) string {
 	return strings.TrimPrefix(version, "v")
 }

@@ -52,11 +52,20 @@ func (jf *JobFactory) CreateFullWizardJobs(config *ProjectConfig, force bool) []
 	}
 
 	// Add Dockerfile generation job when Docker support is enabled
-	if config.DockerSupport.IsEnabled() {
-		jobs = append(jobs, NewDockerfileGenerationJob(config, force, jf.logger))
-	}
+	dockerJobs := jf.dockerfileJobs(config, force)
+	jobs = append(jobs, dockerJobs...)
 
 	return jobs
+}
+
+// dockerfileJobs returns the Dockerfile generation job when Docker support is enabled,
+// so the config-only path generates a Dockerfile its config can actually release.
+func (jf *JobFactory) dockerfileJobs(config *ProjectConfig, force bool) []Job {
+	if !config.DockerSupport.IsEnabled() {
+		return nil
+	}
+
+	return []Job{NewDockerfileGenerationJob(config, force, jf.logger)}
 }
 
 // CreateConfigOnlyJobs creates jobs for config generation only.
@@ -67,11 +76,7 @@ func (jf *JobFactory) CreateConfigOnlyJobs(config *ProjectConfig, force bool) []
 		NewConfigGenerationJob(config, force, jf.logger),
 	}
 
-	// A Docker-enabled config references a Dockerfile; generate it in the
-	// config-only path too so the generated config is actually releasable.
-	if config.DockerSupport.IsEnabled() {
-		jobs = append(jobs, NewDockerfileGenerationJob(config, force, jf.logger))
-	}
+		jobs = append(jobs, jf.dockerfileJobs(config, force)...)
 
 	return jobs
 }

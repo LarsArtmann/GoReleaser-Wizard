@@ -179,9 +179,7 @@ func (wb *WorkflowBuilder) BuildWorkflow(
 	}
 
 	// Add jobs to workflow
-	for _, job := range jobs {
-		workflow.JobManager.AddJob(job)
-	}
+	workflow.JobManager.AddJobs(jobs)
 
 	// Set appropriate timeout based on workflow type
 	switch wfType {
@@ -212,9 +210,7 @@ func (wb *WorkflowBuilder) BuildMigrateWorkflow(
 	// Create migration jobs
 	jobs := wb.createMigrationJobs(fromVersion, toVersion, config)
 
-	for _, job := range jobs {
-		workflow.JobManager.AddJob(job)
-	}
+	workflow.JobManager.AddJobs(jobs)
 
 	workflow.SetTimeout(migrationTimeout)
 	workflow.SetParallel(false, 1)
@@ -454,15 +450,12 @@ func ExecuteWorkflow(
 	builder := NewWorkflowBuilder(logger)
 
 	workflow, err := builder.BuildWorkflow(workflowType, config, force)
-	if err != nil {
-		displayError(err)
-
-		return false
+	if err == nil {
+		// Execute workflow
+		err = workflow.Execute(context.Background())
 	}
 
-	// Execute workflow
-	ctx := context.Background()
-	if err := workflow.Execute(ctx); err != nil {
+	if err != nil {
 		displayError(err)
 
 		return false

@@ -114,6 +114,13 @@ func (jm *JobManager) AddJob(job Job) {
 	jm.jobs = append(jm.jobs, job)
 }
 
+// AddJobs adds several jobs to the manager in order.
+func (jm *JobManager) AddJobs(jobs []Job) {
+	for _, job := range jobs {
+		jm.AddJob(job)
+	}
+}
+
 // ExecuteJobs executes all jobs according to the manager settings.
 func (jm *JobManager) ExecuteJobs(ctx context.Context) error {
 	if jm.parallel {
@@ -318,36 +325,30 @@ func (jm *JobManager) GetStatistics() map[string]any {
 	jm.mu.Lock()
 	defer jm.mu.Unlock()
 
-	stats := map[string]any{
-		"total_jobs":     len(jm.jobs),
-		"total_results":  len(jm.results),
-		"completed":      0,
-		"failed":         0,
-		"total_duration": time.Duration(0),
-	}
-
+	var completed, failed, rolledBack int
 	var totalDuration time.Duration
 	for _, result := range jm.results {
 		totalDuration += result.Duration
 		switch result.Status {
 		case JobStatusCompleted:
-			if v, ok := stats["completed"].(int); ok {
-				stats["completed"] = v + 1
-			}
+			completed++
 		case JobStatusFailed:
-			if v, ok := stats["failed"].(int); ok {
-				stats["failed"] = v + 1
-			}
+			failed++
 		case JobStatusRolledBack:
-			if v, ok := stats["rolled_back"].(int); ok {
-				stats["rolled_back"] = v + 1
-			}
+			rolledBack++
 		case JobStatusPending, JobStatusRunning:
 			// These statuses don't contribute to final stats
 		}
 	}
 
-	stats["total_duration"] = totalDuration
+	stats := map[string]any{
+		"total_jobs":     len(jm.jobs),
+		"total_results":  len(jm.results),
+		"completed":      completed,
+		"failed":         failed,
+		"rolled_back":    rolledBack,
+		"total_duration": totalDuration,
+	}
 
 	stats["average_duration"] = time.Duration(0)
 	if len(jm.results) > 0 {

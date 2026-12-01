@@ -67,6 +67,10 @@ const (
 	// GoReleaserNixPin is the pinned nixpkgs revision providing goreleaser
 	// v2.17, the exact GoReleaser target of the generated configs.
 	GoReleaserNixPin = "github:NixOS/nixpkgs/3ec636362e1816bc2f0888fa0fa2c69f1bc9e504#goreleaser"
+	// WizardNixPin is the pinned GoReleaser-Wizard revision whose
+	// release-check command the readiness workflow runs. Bump it with every
+	// wizard release, after the release is pushed.
+	WizardNixPin = "github:LarsArtmann/GoReleaser-Wizard/271e267966d83befa3c68be539cdd00bb24b7d78"
 	// ForgejoRunnerLabel is the act_runner label of the self-hosted runner.
 	ForgejoRunnerLabel = "native"
 )
@@ -79,6 +83,7 @@ type ForgejoWorkflowsTemplateData struct {
 	RunnerLabel   string
 	BuildFlowPin  string
 	GoReleaserPin string
+	WizardPin     string
 
 	// Forgejo instance and repository coordinates for the release shadow.
 	ForgejoURL   string
@@ -95,6 +100,7 @@ func NewForgejoWorkflowsTemplateData(config *domain.SafeProjectConfig) *ForgejoW
 		RunnerLabel:   ForgejoRunnerLabel,
 		BuildFlowPin:  BuildFlowNixPin,
 		GoReleaserPin: GoReleaserNixPin,
+		WizardPin:     WizardNixPin,
 		ForgejoURL:    domain.ForgejoInstanceURL,
 		ForgejoOwner:  domain.ForgejoPrimaryUser,
 		GitHubOwner:   GetGitHubOwner(),

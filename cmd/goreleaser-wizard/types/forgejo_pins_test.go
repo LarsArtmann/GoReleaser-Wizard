@@ -31,6 +31,11 @@ func TestForgejoPinsAreExactValues(t *testing.T) {
 			want: "github:NixOS/nixpkgs/3ec636362e1816bc2f0888fa0fa2c69f1bc9e504#goreleaser",
 		},
 		{
+			name: "wizard_pin",
+			got:  WizardNixPin,
+			want: "github:LarsArtmann/GoReleaser-Wizard/271e267966d83befa3c68be539cdd00bb24b7d78",
+		},
+		{
 			name: "forgejo_runner_label",
 			got:  ForgejoRunnerLabel,
 			want: "native",
@@ -66,6 +71,12 @@ func TestForgejoPinsAreWellFormed(t *testing.T) {
 		{
 			name:       "goreleaser",
 			pin:        GoReleaserNixPin,
+			wantScheme: "github:",
+			revLength:  40,
+		},
+		{
+			name:       "wizard",
+			pin:        WizardNixPin,
 			wantScheme: "github:",
 			revLength:  40,
 		},
@@ -110,6 +121,10 @@ func TestForgejoTemplateDataWiresPins(t *testing.T) {
 
 	if data.GoReleaserPin != GoReleaserNixPin {
 		t.Errorf("GoReleaserPin = %q, want the pinned constant %q", data.GoReleaserPin, GoReleaserNixPin)
+	}
+
+	if data.WizardPin != WizardNixPin {
+		t.Errorf("WizardPin = %q, want the pinned constant %q", data.WizardPin, WizardNixPin)
 	}
 
 	if data.RunnerLabel != ForgejoRunnerLabel {

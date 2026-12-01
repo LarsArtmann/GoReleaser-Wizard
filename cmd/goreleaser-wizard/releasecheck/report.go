@@ -73,6 +73,7 @@ func StepOutput(result Result) string {
 		"bump=" + string(result.Verdict.Bump),
 		"recommended_version=" + result.Verdict.RecommendedVersion,
 		"needs_review=" + strconv.FormatBool(result.Verdict.NeedsReview),
+		"issue_url=" + result.IssueURL,
 	}
 
 	return strings.Join(lines, "\n") + "\n"
@@ -160,6 +161,10 @@ func RenderText(result Result) string {
 
 	if verdict.Model != "" {
 		fmt.Fprintf(&builder, "Model %s, %d input tokens\n", verdict.Model, verdict.InputTokens)
+	}
+
+	if result.IssueURL != "" {
+		builder.WriteString("Issue: " + result.IssueURL + "\n")
 	}
 
 	return builder.String()

@@ -265,6 +265,51 @@ const ForgejoActionlintTemplate = `self-hosted-runner:
     - [[.RunnerLabel]]
 `
 
+// ForgejoReleaseReadinessTemplate is the scheduled release-readiness check:
+// the wizard judges every change since the last tag and keeps one Forgejo
+// issue per project in step with the verdict. Nothing is tagged or released
+// here; the issue is the queue a human acts on.
+const ForgejoReleaseReadinessTemplate = `name: Release readiness
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  release-check:
+    runs-on: [[.RunnerLabel]]
+    outputs:
+      bump: ${{ steps.check.outputs.bump }}
+      version: ${{ steps.check.outputs.version }}
+      review: ${{ steps.check.outputs.review }}
+      issue: ${{ steps.check.outputs.issue }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install GoReleaser Wizard
+        run: |
+          nix --accept-flake-config profile install [[.WizardPin]]
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: Release check
+        id: check
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        run: |
+          goreleaser-wizard release-check --open-issue --step-output "$RUNNER_TEMP/release-check.env" > "$RUNNER_TEMP/release-check.txt"
+          echo "version=$(sed -n 's/^recommended_version=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
+          echo "review=$(sed -n 's/^needs_review=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
+          echo "issue=$(sed -n 's/^issue_url=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: cat "$RUNNER_TEMP/release-check.txt" >> "$GITHUB_STEP_SUMMARY"
+`
+
 // DockerfileTemplate renders a Dockerfile for use with dockers_v2.
 // GoReleaser copies the prebuilt binaries of each target platform into the
 // build context under $TARGETPLATFORM, so the Dockerfile must COPY them

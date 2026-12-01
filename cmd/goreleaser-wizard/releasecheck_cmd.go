@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strconv"
 	"time"
@@ -39,6 +40,7 @@ never answers "is it time"; the policy is the truth table in this binary.
   goreleaser-wizard release-check                          # newest tag of the repo in .
   goreleaser-wizard release-check --repo ../dnsblockd --json
   goreleaser-wizard release-check --offline                # facts only, no API
+  goreleaser-wizard release-check --open-issue              # keep one Forgejo issue in step
 
 The key is read from ` + releaseCheckAPIKeyEnv + `.`,
 	Run: func(cmd *cobra.Command, _ []string) {
@@ -63,6 +65,7 @@ func configureReleaseCheckCommand(cmd *cobra.Command) {
 	cmd.Flags().String("base-url", typesafe.DefaultBaseURL, "System One API base URL")
 	cmd.Flags().Duration("timeout", 60*time.Second, "time allowed for one API call")
 	cmd.Flags().Bool("fail-on-review", false, "exit 2 when the verdict needs a human review")
+	cmd.Flags().Bool("open-issue", false, "open, refresh or close the project's release-readiness issue on Forgejo")
 }
 
 // performReleaseCheck runs one check and returns the exit code. It is
@@ -96,6 +99,21 @@ func performReleaseCheck(cmd *cobra.Command) int {
 		displayError(err)
 
 		return exitReleaseCheckError
+	}
+
+	if getBoolFlag(cmd, "open-issue") {
+		update, err := syncIssue(cmd, result)
+		if err != nil {
+			displayError(err)
+
+			return exitReleaseCheckError
+		}
+
+		result.IssueURL = update.URL
+
+		if update.URL != "" {
+			fmt.Fprintf(cmd.ErrOrStderr(), "issue %s\n", describeIssue(update))
+		}
 	}
 
 	out := cmd.OutOrStdout()
@@ -182,4 +200,36 @@ func intFlag(cmd *cobra.Command, name string) int {
 	}
 
 	return value
+}
+
+// syncIssue keeps the tracker in step with the verdict. The report text is the
+// issue body, so the issue reads like the terminal output.
+func syncIssue(cmd *cobra.Command, result releasecheck.Result) (releasecheck.IssueUpdate, error) {
+	if !result.Asked {
+		return releasecheck.IssueUpdate{}, domain.NewConfigError(
+			domain.ErrInvalidConfig,
+			"Cannot sync the issue without a verdict",
+			"--open-issue needs the model's judgment; drop --offline.",
+		)
+	}
+
+	config, err := releasecheck.ResolveForgejoIssueConfig("", "", "", os.Getenv)
+	if err != nil {
+		return releasecheck.IssueUpdate{}, err
+	}
+
+	return releasecheck.EnsureIssue(
+		context.Background(), http.DefaultClient, config, result, releasecheck.RenderText(result),
+	)
+}
+
+func describeIssue(update releasecheck.IssueUpdate) string {
+	switch {
+	case update.Created:
+		return "opened " + update.URL
+	case update.Closed:
+		return "closed " + update.URL
+	default:
+		return "updated " + update.URL
+	}
 }

@@ -15,9 +15,10 @@ import (
 // Forgejo workflow artifact paths, slash-separated (git and Forgejo Actions
 // require forward slashes on every platform).
 const (
-	forgejoCIWorkflowRelPath = ".forgejo/workflows/ci.yml"
-	forgejoReleaseRelPath    = ".forgejo/workflows/release.yml"
-	forgejoActionlintRelPath = ".forgejo/actionlint.yaml"
+	forgejoCIWorkflowRelPath       = ".forgejo/workflows/ci.yml"
+	forgejoReleaseRelPath          = ".forgejo/workflows/release.yml"
+	forgejoActionlintRelPath       = ".forgejo/actionlint.yaml"
+	forgejoReleaseReadinessRelPath = ".forgejo/workflows/release-readiness.yml"
 )
 
 // ForgejoWorkflowsGenerator generates the Forgejo Actions CI and release
@@ -39,7 +40,7 @@ func NewForgejoWorkflowsGenerator(
 	}
 }
 
-// Generate writes both Forgejo workflow files.
+// Generate writes the Forgejo CI, release and release-readiness workflows.
 func (g *ForgejoWorkflowsGenerator) Generate(ctx context.Context) error {
 	g.logger.Info("Generating Forgejo Actions workflows")
 
@@ -50,6 +51,7 @@ func (g *ForgejoWorkflowsGenerator) Generate(ctx context.Context) error {
 		{forgejoCIWorkflowRelPath, templates.ForgejoCITemplate},
 		{forgejoReleaseRelPath, templates.ForgejoReleaseTemplate},
 		{forgejoActionlintRelPath, templates.ForgejoActionlintTemplate},
+		{forgejoReleaseReadinessRelPath, templates.ForgejoReleaseReadinessTemplate},
 	}
 
 	if err := os.MkdirAll(".forgejo/workflows", directoryPermission); err != nil {
@@ -113,7 +115,13 @@ func (g *ForgejoWorkflowsGenerator) ValidateTemplate() error {
 		return err
 	}
 
-	return ValidateTemplateWithDelims("forgejo-release", "[[", "]]", templates.ForgejoReleaseTemplate)
+	if err := ValidateTemplateWithDelims("forgejo-release", "[[", "]]", templates.ForgejoReleaseTemplate); err != nil {
+		return err
+	}
+
+	return ValidateTemplateWithDelims(
+		"forgejo-release-readiness", "[[", "]]", templates.ForgejoReleaseReadinessTemplate,
+	)
 }
 
 // GeneratePreview generates a preview of both workflows without writing files.
@@ -144,7 +152,20 @@ func (g *ForgejoWorkflowsGenerator) GeneratePreview(ctx context.Context) (string
 		return "", err
 	}
 
-	return ciPreview + "\n---\n" + releasePreview, nil
+	readinessPreview, err := GeneratePreviewWithDelims(
+		ctx,
+		g.logger,
+		"forgejo-release-readiness",
+		"[[", "]]",
+		templates.ForgejoReleaseReadinessTemplate,
+		"Generating Forgejo release-readiness workflow preview",
+		g.templateData,
+	)
+	if err != nil {
+		return "", err
+	}
+
+	return ciPreview + "\n---\n" + releasePreview + "\n---\n" + readinessPreview, nil
 }
 
 // Rollback removes the generated Forgejo workflows.
@@ -159,6 +180,7 @@ func (g *ForgejoWorkflowsGenerator) Rollback(ctx context.Context) error {
 		forgejoCIWorkflowRelPath,
 		forgejoReleaseRelPath,
 		forgejoActionlintRelPath,
+		forgejoReleaseReadinessRelPath,
 	}
 	for _, workflowPath := range paths {
 		err := removeGeneratedFile(

@@ -98,3 +98,13 @@ func TestReleaseCheckIsRegistered(t *testing.T) {
 		t.Errorf("release-check is not on the root command: %v", err)
 	}
 }
+
+func TestReleaseCheckOpenIssueRefusesOfflineVerdict(t *testing.T) {
+	t.Setenv("TYPESAFE_API_KEY", "")
+
+	cmd, _ := releaseCheckCommand("--offline", "--repo", ".", "--open-issue")
+
+	if code := performReleaseCheck(cmd); code != exitReleaseCheckError {
+		t.Fatalf("exit = %d, want %d", code, exitReleaseCheckError)
+	}
+}

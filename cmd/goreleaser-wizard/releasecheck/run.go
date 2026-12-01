@@ -42,6 +42,9 @@ type Result struct {
 	// Asked is true when the API answered; false when there was nothing to
 	// judge or the check ran offline.
 	Asked bool `json:"asked"`
+	// IssueURL is the tracker issue the check opened, refreshed or closed;
+	// empty when the check did not touch the tracker.
+	IssueURL string `json:"issue_url,omitempty"`
 	// Payload is the exact request sent, so the verdict can be reproduced.
 	Payload []byte `json:"-"`
 }

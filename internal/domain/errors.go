@@ -116,6 +116,7 @@ const (
 	ErrGitOperationFailed   ErrorCode = "GIT_OPERATION_FAILED"
 	ErrRegistryAccessDenied ErrorCode = "REGISTRY_ACCESS_DENIED"
 	ErrGitHubAPIError       ErrorCode = "GITHUB_API_ERROR"
+	ErrTypeSafeAPIError     ErrorCode = "TYPESAFE_API_ERROR"
 )
 
 // Error implements the error interface.

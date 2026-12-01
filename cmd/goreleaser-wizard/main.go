@@ -227,6 +227,7 @@ func init() {
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(initCmd)
 	rootCmd.AddCommand(validateCmd)
+	rootCmd.AddCommand(releaseCheckCmd)
 	rootCmd.AddCommand(generateCmd)
 }
 

@@ -7,12 +7,14 @@ import (
 	"strings"
 )
 
-// Probability thresholds for reading a Noul. Above yesThreshold a judgment
-// reads as true, below noThreshold as false; in between the state does not
-// settle the question and the verdict says so instead of guessing.
+// Thresholds for reading a judgment. Above yesThreshold a Noul reads as
+// true, below noThreshold as false; in between the state does not settle the
+// question and the verdict says so instead of guessing. A choice below
+// confidentThreshold that decides the bump sends the verdict to review.
 const (
-	yesThreshold = 0.7
-	noThreshold  = 0.3
+	yesThreshold       = 0.7
+	noThreshold        = 0.3
+	confidentThreshold = 0.5
 )
 
 // Source values say where an item under judgment came from.
@@ -293,15 +295,22 @@ func reviewReasons(v Verdict) []string {
 	var reasons []string
 
 	for _, disputed := range v.Disputed {
-		decisive := disputed.Kind
-		if disputed.ReversedKind.Rank() > decisive.Rank() {
-			decisive = disputed.ReversedKind
-		}
-
-		if decisive == v.HighestKind && v.HighestKind != KindInternal {
+		if disputed.DecisiveKind == v.HighestKind && v.HighestKind != KindInternal {
 			reasons = append(reasons, fmt.Sprintf(
 				"the two option orders disagree on %q (%s vs %s) and it decides the bump",
 				truncate(disputed.Text, 80), disputed.Kind, disputed.ReversedKind))
+		}
+	}
+
+	for _, item := range v.Items {
+		if item.DecisiveKind != v.HighestKind || v.HighestKind == KindInternal || !item.Agrees {
+			continue
+		}
+
+		if item.Confidence < confidentThreshold {
+			reasons = append(reasons, fmt.Sprintf(
+				"%q decides the %s release on a weak judgment (confidence %.2f)",
+				truncate(item.Text, 80), v.HighestKind, item.Confidence))
 		}
 	}
 

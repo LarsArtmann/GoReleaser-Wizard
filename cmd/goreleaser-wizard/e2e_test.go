@@ -170,6 +170,7 @@ func TestNoneProviderGeneratesNoWorkflows(t *testing.T) {
 		releaseWorkflowTargetPath,
 		forgejoCIWorkflowPath,
 		forgejoReleaseWorkflowPath,
+		forgejoReadinessWorkflowPath,
 		forgejoActionlintConfigPath,
 	} {
 		if _, err := os.Stat(filepath.Join(tmpDir, forbidden)); !os.IsNotExist(err) {

@@ -302,9 +302,12 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           goreleaser-wizard release-check --open-issue --step-output "$RUNNER_TEMP/release-check.env" > "$RUNNER_TEMP/release-check.txt"
-          echo "version=$(sed -n 's/^recommended_version=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
-          echo "review=$(sed -n 's/^needs_review=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
-          echo "issue=$(sed -n 's/^issue_url=//p' "$RUNNER_TEMP/release-check.env")" >> "$GITHUB_OUTPUT"
+          {
+            echo "bump=$(sed -n 's/^bump=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "version=$(sed -n 's/^recommended_version=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "review=$(sed -n 's/^needs_review=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "issue=$(sed -n 's/^issue_url=//p' "$RUNNER_TEMP/release-check.env")"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Summary
         run: cat "$RUNNER_TEMP/release-check.txt" >> "$GITHUB_STEP_SUMMARY"

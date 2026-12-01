@@ -513,7 +513,12 @@ func generationTargets(config *domain.SafeProjectConfig, includeActions bool) []
 	}
 
 	if includeActions && config.ShouldGenerateForgejoWorkflows() {
-		targets = append(targets, forgejoCIWorkflowPath, forgejoReleaseWorkflowPath, forgejoActionlintConfigPath)
+		targets = append(targets,
+			forgejoCIWorkflowPath,
+			forgejoReleaseWorkflowPath,
+			forgejoReadinessWorkflowPath,
+			forgejoActionlintConfigPath,
+		)
 	}
 
 	if config.DockerSupport.IsEnabled() {

@@ -81,3 +81,47 @@ jobs:
           fi
 
           forgejo-release-shadow
+
+---
+name: Release readiness
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  release-check:
+    runs-on: native
+    outputs:
+      bump: ${{ steps.check.outputs.bump }}
+      version: ${{ steps.check.outputs.version }}
+      review: ${{ steps.check.outputs.review }}
+      issue: ${{ steps.check.outputs.issue }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install GoReleaser Wizard
+        run: |
+          nix --accept-flake-config profile install github:LarsArtmann/GoReleaser-Wizard/271e267966d83befa3c68be539cdd00bb24b7d78
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: Release check
+        id: check
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        run: |
+          goreleaser-wizard release-check --open-issue --step-output "$RUNNER_TEMP/release-check.env" > "$RUNNER_TEMP/release-check.txt"
+          {
+            echo "bump=$(sed -n 's/^bump=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "version=$(sed -n 's/^recommended_version=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "review=$(sed -n 's/^needs_review=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "issue=$(sed -n 's/^issue_url=//p' "$RUNNER_TEMP/release-check.env")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: cat "$RUNNER_TEMP/release-check.txt" >> "$GITHUB_STEP_SUMMARY"

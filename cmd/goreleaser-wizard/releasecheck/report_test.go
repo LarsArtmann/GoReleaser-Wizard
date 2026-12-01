@@ -82,7 +82,7 @@ func TestStepOutputIsMachineReadable(t *testing.T) {
 	t.Parallel()
 
 	output := StepOutput(judgedResult())
-	for _, line := range []string{"repo=GoReleaser-Wizard\n", "tag=v1.0.0\n", "bump=major\n", "recommended_version=v2.0.0\n", "needs_review=false\n"} {
+	for _, line := range []string{"project=r\n", "repo=r\n", "tag=v1.0.0\n", "bump=major\n", "recommended_version=v2.0.0\n", "needs_review=false\n"} {
 		if !strings.Contains(output, line) {
 			t.Errorf("step output misses %q:\n%s", line, output)
 		}

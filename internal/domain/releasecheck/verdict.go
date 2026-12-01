@@ -157,6 +157,7 @@ func judgeChange(change Change, answers map[string]Answer) (ItemJudgment, Change
 		Text:          change.Subject,
 		Source:        SourceCommit,
 		Kind:          kind,
+		DecisiveKind:  kind,
 		Agrees:        true,
 		Confidence:    forward.Confidence,
 		Probabilities: forward.Probabilities,
@@ -175,6 +176,7 @@ func judgeChange(change Change, answers map[string]Answer) (ItemJudgment, Change
 		}
 
 		judgment.ReversedKind = reversedKind
+		judgment.DecisiveKind = decisive
 
 		judgment.Agrees = reversedKind == kind
 		if reversedKind.Rank() > decisive.Rank() {
@@ -207,6 +209,7 @@ func judgeEntry(entry ChangelogEntry, answers map[string]Answer) (ItemJudgment, 
 		Source:        SourceChangelog,
 		Section:       entry.Section,
 		Kind:          kind,
+		DecisiveKind:  kind,
 		Agrees:        true,
 		Confidence:    answer.Confidence,
 		Probabilities: answer.Probabilities,

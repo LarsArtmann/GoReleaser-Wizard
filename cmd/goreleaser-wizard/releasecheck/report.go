@@ -67,6 +67,7 @@ func RenderJSON(result Result) ([]byte, error) {
 // from an output file.
 func StepOutput(result Result) string {
 	lines := []string{
+		"project=" + result.State.Project,
 		"repo=" + result.Facts.Repo,
 		"tag=" + result.Facts.Tag,
 		"bump=" + string(result.Verdict.Bump),

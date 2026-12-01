@@ -144,7 +144,6 @@ type Answer struct {
 	Noul          float64            `json:"noul"`
 }
 
-
 // Errors surfaced by Decide. A missing or unknown answer is a failure of the
 // judgment, never a reading of the change.
 var (

@@ -23,7 +23,7 @@ func providerWorkflowTips(provider domain.CIProvider, configOnly bool) []string 
 		}
 	case provider.GeneratesForgejoWorkflows():
 		return []string{
-			"  • Commit .forgejo/workflows/ (ci.yml, release.yml, release-readiness.yml) to enable Forgejo Actions CI/CD",
+			"  • Commit .forgejo/workflows/ci.yml, .forgejo/workflows/release.yml and .forgejo/workflows/release-readiness.yml to enable Forgejo Actions CI/CD",
 			"  • Add a TYPESAFE_API_KEY secret so the readiness check can judge changes",
 		}
 	case provider.GeneratesGitHubWorkflows():

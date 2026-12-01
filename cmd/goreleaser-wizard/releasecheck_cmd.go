@@ -71,24 +71,8 @@ func performReleaseCheck(cmd *cobra.Command) int {
 	defer recoverFromPanic("release-check command")
 
 	flags := cmd.Flags()
-	for name, parse := range map[string]func(string) error{
-		"timeout": func(value string) error {
-			_, err := time.ParseDuration(value)
 
-			return err
-		},
-		"max-changes": func(value string) error { _, err := strconv.Atoi(value); return err },
-		"max-entries": func(value string) error { _, err := strconv.Atoi(value); return err },
-	} {
-		value := flags.Lookup(name).Value.String()
-		if err := parse(value); err != nil {
-			displayError(releaseCheckUsageError(name, value))
-
-			return exitReleaseCheckError
-		}
-	}
-
-	timeout, _ := time.ParseDuration(flags.Lookup("timeout").Value.String())
+	timeout, _ := flags.GetDuration("timeout")
 
 	key, err := releaseCheckAPIKey(cmd)
 	if err != nil {
@@ -100,8 +84,8 @@ func performReleaseCheck(cmd *cobra.Command) int {
 	result, err := releasecheck.Run(context.Background(), releasecheck.Options{
 		RepoDir:    getStringFlag(cmd, "repo"),
 		Since:      getStringFlag(cmd, "since"),
-		MaxChanges: mustIntFlag(cmd, "max-changes"),
-		MaxEntries: mustIntFlag(cmd, "max-entries"),
+		MaxChanges: intFlag(cmd, "max-changes"),
+		MaxEntries: intFlag(cmd, "max-entries"),
 		Offline:    getBoolFlag(cmd, "offline"),
 		Model:      getStringFlag(cmd, "model"),
 		BaseURL:    getStringFlag(cmd, "base-url"),
@@ -189,23 +173,9 @@ func renderReleaseCheck(out io.Writer, cmd *cobra.Command, result releasecheck.R
 	return err
 }
 
-// releaseCheckUsageError reports a flag value that cannot be parsed.
-func releaseCheckUsageError(name, value string) error {
-	want := "a duration such as 30s or 2m"
-	if name != "timeout" {
-		want = "a whole number"
-	}
-
-	return domain.NewConfigError(
-		domain.ErrInvalidConfig,
-		"Invalid --"+name,
-		fmt.Sprintf("Pass %s; %s is not one.", want, strconv.Quote(value)),
-	)
-}
-
-// mustIntFlag reads an int flag; the command's flag set owns the default, so a
-// missing value reads as zero.
-func mustIntFlag(cmd *cobra.Command, name string) int {
+// intFlag reads an int flag; a missing value reads as zero, which makes Run
+// apply its own default.
+func intFlag(cmd *cobra.Command, name string) int {
 	value, err := strconv.Atoi(cmd.Flags().Lookup(name).Value.String())
 	if err != nil {
 		return 0

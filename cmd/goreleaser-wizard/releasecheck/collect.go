@@ -124,8 +124,16 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 		opts.Runner = execRunner{dir: opts.RepoDir}
 	}
 
+	readDir := opts.RepoDir
+
 	if opts.ReadFile == nil {
 		opts.ReadFile = os.ReadFile
+
+		// go.mod, README and CHANGELOG live at the repository root, which is
+		// not the working directory when the check starts in a subdirectory.
+		if top, err := opts.Runner.Run(ctx, "rev-parse", "--show-toplevel"); err == nil {
+			readDir = strings.TrimSpace(top)
+		}
 	}
 
 	if opts.Today.IsZero() {
@@ -177,9 +185,9 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 	}
 
 	changes := parseLog(logRaw)
-	state.Project = projectName(opts.ReadFile, opts.RepoDir, facts.Repo)
+	state.Project = projectName(opts.ReadFile, readDir, facts.Repo)
 	state.CurrentVersion = tag
-	state.Description = readmeDescription(opts.ReadFile, opts.RepoDir)
+	state.Description = readmeDescription(opts.ReadFile, readDir)
 
 	var listed []releasecheck.Change
 
@@ -208,7 +216,7 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 	state.Changes = listed
 	facts.ListedChanges = len(listed)
 
-	entries, source := changelogEntries(opts.ReadFile, opts.RepoDir, tag, opts.MaxEntries)
+	entries, source := changelogEntries(opts.ReadFile, readDir, tag, opts.MaxEntries)
 	state.ChangelogEntries = entries
 	facts.ListedEntries = len(entries)
 	facts.ChangelogSource = source

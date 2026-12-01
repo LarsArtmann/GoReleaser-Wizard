@@ -1,0 +1,57 @@
+name: Release readiness
+
+# Weekly release-readiness check, the GitHub twin of the generated Forgejo
+# workflow (.forgejo/workflows/release-readiness.yml in generated projects).
+# The wizard judges every change since the last tag and prints a MAJOR, MINOR,
+# PATCH or none verdict into the job summary. It needs a TYPESAFE_API_KEY
+# repository secret; without one the check is skipped, never failed, so the
+# schedule stays green until the secret exists.
+# It does not open issues on GitHub: the tracker sync targets Forgejo.
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    outputs:
+      bump: ${{ steps.check.outputs.bump }}
+      version: ${{ steps.check.outputs.version }}
+      review: ${{ steps.check.outputs.review }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Install GoReleaser Wizard
+        run: |
+          nix --accept-flake-config profile install "github:LarsArtmann/GoReleaser-Wizard/${{ github.sha }}"
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: Release check
+        id: check
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        run: |
+          if [ -z "${TYPESAFE_API_KEY:-}" ]; then
+            echo "TYPESAFE_API_KEY is not set; add the repository secret to enable the check"
+            echo "bump=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          goreleaser-wizard release-check --step-output "$RUNNER_TEMP/release-check.env" > "$RUNNER_TEMP/release-check.txt"
+          {
+            echo "bump=$(sed -n 's/^bump=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "version=$(sed -n 's/^recommended_version=//p' "$RUNNER_TEMP/release-check.env")"
+            echo "review=$(sed -n 's/^needs_review=//p' "$RUNNER_TEMP/release-check.env")"
+          } >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/release-check.txt" >> "$GITHUB_STEP_SUMMARY"

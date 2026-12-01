@@ -70,7 +70,7 @@ const (
 	// WizardNixPin is the pinned GoReleaser-Wizard revision whose
 	// release-check command the readiness workflow runs. Bump it with every
 	// wizard release, after the release is pushed.
-	WizardNixPin = "github:LarsArtmann/GoReleaser-Wizard/271e267966d83befa3c68be539cdd00bb24b7d78"
+	WizardNixPin = "github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc"
 	// ForgejoRunnerLabel is the act_runner label of the self-hosted runner.
 	ForgejoRunnerLabel = "native"
 )

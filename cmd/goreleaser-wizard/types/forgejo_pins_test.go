@@ -33,7 +33,7 @@ func TestForgejoPinsAreExactValues(t *testing.T) {
 		{
 			name: "wizard_pin",
 			got:  WizardNixPin,
-			want: "github:LarsArtmann/GoReleaser-Wizard/271e267966d83befa3c68be539cdd00bb24b7d78",
+			want: "github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc",
 		},
 		{
 			name: "forgejo_runner_label",

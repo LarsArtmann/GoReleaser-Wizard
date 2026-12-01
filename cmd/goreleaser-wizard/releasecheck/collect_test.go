@@ -178,7 +178,7 @@ func TestCollectPicksNewestSemanticVersionTag(t *testing.T) {
 	t.Parallel()
 
 	runner := &fakeRunner{responses: map[string]string{
-		"tag --merged HEAD --sort=-v:refname":                                      "v2.0.0-rc.1\nv1.10.0\nv1.9.0\nlint/v0.6.1\ncharts/echarts/v1.28.0\nnightly\n",
+		"tag --merged HEAD --sort=-v:refname":                                  "v2.0.0-rc.1\nv1.10.0\nv1.9.0\nlint/v0.6.1\ncharts/echarts/v1.28.0\nnightly\n",
 		"rev-list --count v1.10.0..HEAD":                                       "3",
 		"log -1 --format=%cs v1.10.0":                                          "2026-11-30",
 		"log --no-merges --format=@@%h%x09%cs%x09%s --name-only v1.10.0..HEAD": "",
@@ -298,10 +298,10 @@ func TestChangelogSectionRules(t *testing.T) {
 			wantSource: "## [1.1.0] - 2026-11-20",
 		},
 		{
-			name:      "no tag yet includes the newest section",
-			changelog: "## [0.1.0] - 2026-11-20\n\n### Added\n\n- a\n",
-			tag:       "",
-			wantCount: 1,
+			name:       "no tag yet includes the newest section",
+			changelog:  "## [0.1.0] - 2026-11-20\n\n### Added\n\n- a\n",
+			tag:        "",
+			wantCount:  1,
 			wantSource: "## [0.1.0] - 2026-11-20",
 		},
 		{

@@ -168,22 +168,24 @@ func (vr *ValidationResult) GetWarningsByField() map[string][]*ValidationWarning
 
 // GetErrorsByCode returns errors grouped by error code.
 func (vr *ValidationResult) GetErrorsByCode() map[domain.ErrorCode][]*ValidationError {
-	codeErrors := make(map[domain.ErrorCode][]*ValidationError)
-	for _, err := range vr.Errors {
-		codeErrors[err.Code] = append(codeErrors[err.Code], err)
-	}
-
-	return codeErrors
+	return groupByCode(vr.Errors, func(item *ValidationError) domain.ErrorCode { return item.Code })
 }
 
 // GetWarningsByCode returns warnings grouped by warning code.
 func (vr *ValidationResult) GetWarningsByCode() map[string][]*ValidationWarning {
-	codeWarnings := make(map[string][]*ValidationWarning)
-	for _, warn := range vr.Warnings {
-		codeWarnings[warn.Code] = append(codeWarnings[warn.Code], warn)
+	return groupByCode(vr.Warnings, func(item *ValidationWarning) string { return item.Code })
+}
+
+// groupByCode groups validation items by the code returned by codeOf.
+func groupByCode[K comparable, T any](items []T, codeOf func(T) K) map[K][]T {
+	codeGroups := make(map[K][]T)
+
+	for _, item := range items {
+		code := codeOf(item)
+		codeGroups[code] = append(codeGroups[code], item)
 	}
 
-	return codeWarnings
+	return codeGroups
 }
 
 // UpdateSummary updates the validation summary.
@@ -614,18 +616,7 @@ func (el ErrorLevel) String() string {
 
 // GetPriority returns numeric priority for sorting.
 func (el ErrorLevel) GetPriority() int {
-	switch el {
-	case ErrorLevelCritical:
-		return 4
-	case ErrorLevelHigh:
-		return 3
-	case ErrorLevelMedium:
-		return 2
-	case ErrorLevelLow:
-		return 1
-	default:
-		return 0
-	}
+	return levelPriority(string(el))
 }
 
 // WarningLevel represents warning severity levels.
@@ -644,12 +635,19 @@ func (wl WarningLevel) String() string {
 
 // GetPriority returns numeric priority for sorting.
 func (wl WarningLevel) GetPriority() int {
-	switch wl {
-	case WarningLevelHigh:
+	return levelPriority(string(wl))
+}
+
+// levelPriority ranks severity words for sorting; unknown levels sort last.
+func levelPriority(level string) int {
+	switch level {
+	case "critical":
+		return 4
+	case "high":
 		return 3
-	case WarningLevelMedium:
+	case "medium":
 		return 2
-	case WarningLevelLow:
+	case "low":
 		return 1
 	default:
 		return 0

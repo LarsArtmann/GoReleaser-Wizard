@@ -53,12 +53,8 @@ var (
 
 // ValidateProjectName validates project name according to security rules.
 func ValidateProjectName(name string) error {
-	if name == "" {
-		return errors.New("project name cannot be empty")
-	}
-
-	if len(name) < 1 || len(name) > 63 {
-		return errors.New("project name must be 1-63 characters long")
+	if err := checkNameLength(name, "project", 63); err != nil {
+		return err
 	}
 
 	// Check for consecutive special characters
@@ -68,13 +64,8 @@ func ValidateProjectName(name string) error {
 	}
 
 	// Validate pattern
-	if !projectNamePattern.MatchString(name) {
-		return errors.New(
-			"project name contains invalid characters. Use letters, numbers, hyphens, underscores, and dots",
-		)
-	}
-
-	if err := checkReservedName(name, "project"); err != nil {
+	if err := checkNamePattern(name, "project", projectNamePattern,
+		"contains invalid characters. Use letters, numbers, hyphens, underscores, and dots"); err != nil {
 		return err
 	}
 
@@ -92,12 +83,8 @@ func ValidateProjectName(name string) error {
 
 // ValidateBinaryName validates binary name with strict security rules.
 func ValidateBinaryName(name string) error {
-	if name == "" {
-		return errors.New("binary name cannot be empty")
-	}
-
-	if len(name) < 1 || len(name) > 255 {
-		return errors.New("binary name must be 1-255 characters long")
+	if err := checkNameLength(name, "binary", 255); err != nil {
+		return err
 	}
 
 	// No spaces or shell metacharacters
@@ -111,13 +98,8 @@ func ValidateBinaryName(name string) error {
 	}
 
 	// Validate pattern
-	if !binaryNamePattern.MatchString(name) {
-		return errors.New(
-			"binary name must start with a letter and contain only letters, numbers, hyphens, and underscores",
-		)
-	}
-
-	if err := checkReservedName(name, "binary"); err != nil {
+	if err := checkNamePattern(name, "binary", binaryNamePattern,
+		"must start with a letter and contain only letters, numbers, hyphens, and underscores"); err != nil {
 		return err
 	}
 
@@ -139,6 +121,29 @@ func checkReservedName(name, label string) error {
 	}
 
 	return nil
+}
+
+// checkNameLength rejects an empty name or one longer than maxLength bytes.
+func checkNameLength(name, label string, maxLength int) error {
+	if name == "" {
+		return fmt.Errorf("%s name cannot be empty", label)
+	}
+
+	if len(name) > maxLength {
+		return fmt.Errorf("%s name must be 1-%d characters long", label, maxLength)
+	}
+
+	return nil
+}
+
+// checkNamePattern enforces the name pattern and the reserved-name list.
+// invalidMessage completes the "<label> name <invalidMessage>" sentence.
+func checkNamePattern(name, label string, pattern *regexp.Regexp, invalidMessage string) error {
+	if !pattern.MatchString(name) {
+		return fmt.Errorf("%s name %s", label, invalidMessage)
+	}
+
+	return checkReservedName(name, label)
 }
 
 // ValidateMainPath validates the main package path with security checks.

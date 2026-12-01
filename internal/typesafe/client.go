@@ -87,12 +87,14 @@ type Response[A any] struct {
 // MarshalRequest renders the exact bytes sent to the API. Callers persist them
 // so any verdict can be reproduced from its payload.
 func MarshalRequest[Q any](model string, state any, questions map[string]Q) ([]byte, error) {
-	stateRaw, err := json.Marshal(state)
+	stateRaw, err := json.Marshal(state, json.Deterministic(true))
 	if err != nil {
 		return nil, fmt.Errorf("marshal state: %w", err)
 	}
 
-	payload, err := json.Marshal(Request[Q]{Model: model, State: jsontext.Value(stateRaw), Questions: questions})
+	// Deterministic sorts map keys: without it the encoder writes map entries
+	// in random order, and the position of an option can move an answer.
+	payload, err := json.Marshal(Request[Q]{Model: model, State: jsontext.Value(stateRaw), Questions: questions}, json.Deterministic(true))
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}

@@ -64,7 +64,7 @@ func TestAskSendsOneDeterministicPayload(t *testing.T) {
 	defer server.Close()
 
 	client := New("secret-key")
-	client.BaseURL = server.URL
+	client.BaseURL = server.URL + "/v1/systemone"
 	state := wireState{Project: "demo", Changes: []int{1, 2}}
 
 	var answers map[string]wireAnswer
@@ -150,7 +150,7 @@ func TestAskFailsLoudly(t *testing.T) {
 			defer server.Close()
 
 			client := New("secret-key")
-			client.BaseURL = server.URL
+			client.BaseURL = server.URL + "/v1/systemone"
 			_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
 			assertAPIError(t, err, test.wantMessage, test.wantDetails)
 		})
@@ -166,7 +166,7 @@ func TestAskMissingKeyNeverCallsTheAPI(t *testing.T) {
 	defer server.Close()
 
 	client := New("  ")
-	client.BaseURL = server.URL
+	client.BaseURL = server.URL + "/v1/systemone"
 	_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
 	if !errors.Is(err, ErrMissingAPIKey) {
 		t.Fatalf("err = %v, want ErrMissingAPIKey", err)
@@ -206,7 +206,7 @@ func TestAskRejectsGarbage(t *testing.T) {
 	defer server.Close()
 
 	client := New("secret-key")
-	client.BaseURL = server.URL
+	client.BaseURL = server.URL + "/v1/systemone"
 	_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
 	assertAPIError(t, err, "not a System One response", "")
 }

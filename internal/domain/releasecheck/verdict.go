@@ -3,6 +3,7 @@ package releasecheck
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -22,13 +23,14 @@ const (
 
 // ItemJudgment is the model's judgment about one commit or one changelog entry.
 type ItemJudgment struct {
-	ID           string             `json:"id"`
-	Text         string             `json:"text"`
-	Source       string             `json:"source"`
-	Kind         ChangeKind         `json:"kind"`
-	ReversedKind ChangeKind         `json:"reversed_kind,omitempty"`
-	Agrees       bool               `json:"agrees"`
-	Confidence   float64            `json:"confidence"`
+	ID            string             `json:"id"`
+	Text          string             `json:"text"`
+	Source        string             `json:"source"`
+	Kind          ChangeKind         `json:"kind"`
+	ReversedKind  ChangeKind         `json:"reversed_kind,omitempty"`
+	DecisiveKind  ChangeKind         `json:"decisive_kind"`
+	Agrees        bool               `json:"agrees"`
+	Confidence    float64            `json:"confidence"`
 	Probabilities map[string]float64 `json:"probabilities,omitempty"`
 }
 
@@ -52,6 +54,7 @@ type Verdict struct {
 	HighestKind        ChangeKind        `json:"highest_kind"`
 	Summary            string            `json:"summary"`
 	Counts             map[ChangeKind]int `json:"counts"`
+	Items              []ItemJudgment    `json:"items"`
 	ReleaseNotes       []ItemJudgment    `json:"release_notes"`
 	InternalChangelog  []ItemJudgment    `json:"internal_changelog_entries"`
 	Disputed           []ItemJudgment    `json:"disputed"`
@@ -109,6 +112,8 @@ func Decide(state State, answers map[string]Answer) (Verdict, error) {
 		}
 		verdict.absorb(judgment, decisive)
 	}
+
+	sortReleaseNotes(verdict.ReleaseNotes)
 
 	verdict.Aggregate = readAggregate(answers)
 	verdict.AggregateBump = BumpFor(verdict.Aggregate.highestKind(), current.IsPreRelease())
@@ -184,14 +189,27 @@ func judgeEntry(entry ChangelogEntry, answers map[string]Answer) (ItemJudgment, 
 	}, kind, nil
 }
 
+// sortReleaseNotes orders the user-facing changes from the most to the least
+// consequential and keeps the input order among equals, so a breaking change
+// always leads the release notes.
+func sortReleaseNotes(notes []ItemJudgment) {
+	sort.SliceStable(notes, func(i, j int) bool {
+		return notes[i].DecisiveKind.Rank() > notes[j].DecisiveKind.Rank()
+	})
+}
+
 // absorb folds one judgment into the verdict. Decisive is the kind that
 // counts: the chosen kind, or the higher of the two when the orders disagree.
 func (v *Verdict) absorb(judgment ItemJudgment, decisive ChangeKind) {
+	v.Items = append(v.Items, judgment)
 	v.Counts[decisive]++
 	if decisive.Rank() > v.HighestKind.Rank() {
 		v.HighestKind = decisive
 	}
 	if decisive.Rank() > 0 {
+		// DecisiveKind is the kind the verdict counts: the chosen one, or the
+		// higher of the two when the option orders disagree.
+		judgment.DecisiveKind = decisive
 		v.ReleaseNotes = append(v.ReleaseNotes, judgment)
 	}
 	if judgment.Source == SourceChangelog && decisive == KindInternal {

@@ -20,14 +20,7 @@ func (dr DockerRegistry) GetURL() string {
 
 // SupportsDocker returns true if git provider supports Docker.
 func (gp GitProvider) SupportsDocker() bool {
-	switch gp {
-	case GitProviderGitHub, GitProviderGitLab, GitProviderGitea, GitProviderSelfHosted:
-		return true
-	case GitProviderBitbucket:
-		return false
-	default:
-		return false
-	}
+	return oneOf(gp, GitProviderGitHub, GitProviderGitLab, GitProviderGitea, GitProviderSelfHosted)
 }
 
 // GetGitHubOwner returns GitHub owner from project config.

@@ -14,13 +14,8 @@ const (
 
 // IsValid returns true if ActionLevel is valid.
 func (al ActionLevel) IsValid() bool {
-	switch al {
-	case ActionLevelNone, ActionLevelBasic, ActionLevelStandard,
-		ActionLevelAdvanced, ActionLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(al, ActionLevelNone, ActionLevelBasic, ActionLevelStandard,
+		ActionLevelAdvanced, ActionLevelEnterprise)
 }
 
 // ActionLevelDisplayInfo holds display information for an ActionLevel.
@@ -147,12 +142,7 @@ const (
 
 // IsValid returns true if DockerSupport is valid.
 func (ds DockerSupport) IsValid() bool {
-	switch ds {
-	case DockerSupportNone, DockerSupportBuild, DockerSupportDeploy, DockerSupportBoth:
-		return true
-	default:
-		return false
-	}
+	return oneOf(ds, DockerSupportNone, DockerSupportBuild, DockerSupportDeploy, DockerSupportBoth)
 }
 
 // String returns human-readable display name.

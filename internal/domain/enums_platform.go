@@ -25,14 +25,9 @@ const (
 
 // IsValid returns true if Platform is valid.
 func (p Platform) IsValid() bool {
-	switch p {
-	case PlatformLinux, PlatformDarwin, PlatformWindows,
+	return oneOf(p, PlatformLinux, PlatformDarwin, PlatformWindows,
 		PlatformFreeBSD, PlatformOpenBSD, PlatformNetBSD,
-		PlatformAndroid, PlatformIOS:
-		return true
-	default:
-		return false
-	}
+		PlatformAndroid, PlatformIOS)
 }
 
 // String returns human-readable display name.
@@ -61,23 +56,13 @@ func (p Platform) String() string {
 
 // IsUnix returns true for Unix-like platforms.
 func (p Platform) IsUnix() bool {
-	switch p {
-	case PlatformLinux, PlatformDarwin, PlatformFreeBSD,
-		PlatformOpenBSD, PlatformNetBSD:
-		return true
-	default:
-		return false
-	}
+	return oneOf(p, PlatformLinux, PlatformDarwin, PlatformFreeBSD,
+		PlatformOpenBSD, PlatformNetBSD)
 }
 
 // IsMobile returns true for mobile platforms.
 func (p Platform) IsMobile() bool {
-	switch p {
-	case PlatformAndroid, PlatformIOS:
-		return true
-	default:
-		return false
-	}
+	return oneOf(p, PlatformAndroid, PlatformIOS)
 }
 
 // IsDesktop returns true for desktop platforms.
@@ -92,26 +77,13 @@ func (p Platform) IsWindows() bool {
 
 // IsApple returns true for Apple platforms.
 func (p Platform) IsApple() bool {
-	switch p {
-	case PlatformDarwin, PlatformIOS:
-		return true
-	default:
-		return false
-	}
+	return oneOf(p, PlatformDarwin, PlatformIOS)
 }
 
 // SupportsCGO returns true if platform supports CGO.
 func (p Platform) SupportsCGO() bool {
-	switch p {
-	case PlatformLinux, PlatformDarwin, PlatformWindows, PlatformFreeBSD:
-		return true
-	case PlatformOpenBSD, PlatformNetBSD:
-		return false // Limited CGO support
-	case PlatformAndroid, PlatformIOS:
-		return true // Via NDK/XCode
-	default:
-		return false
-	}
+	return oneOf(p, PlatformLinux, PlatformDarwin, PlatformWindows, PlatformFreeBSD,
+		PlatformAndroid, PlatformIOS)
 }
 
 // GetDefaultArchitectures returns default architectures for platform.
@@ -162,18 +134,8 @@ func (p Platform) GetBinaryExtension() string {
 
 // IsProductionReady returns true if platform is production-ready.
 func (p Platform) IsProductionReady() bool {
-	switch p {
-	case PlatformLinux, PlatformDarwin, PlatformWindows:
-		return true
-	case PlatformFreeBSD:
-		return true // Stable but limited usage
-	case PlatformOpenBSD, PlatformNetBSD:
-		return false // Security-focused, limited Go support
-	case PlatformAndroid, PlatformIOS:
-		return true // Via cross-compilation
-	default:
-		return false
-	}
+	return oneOf(p, PlatformLinux, PlatformDarwin, PlatformWindows, PlatformFreeBSD,
+		PlatformAndroid, PlatformIOS)
 }
 
 // ValidatePlatform validates a platform.

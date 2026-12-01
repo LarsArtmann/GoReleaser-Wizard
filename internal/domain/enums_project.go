@@ -19,14 +19,9 @@ const (
 
 // IsValid returns true if ProjectType is valid.
 func (pt ProjectType) IsValid() bool {
-	switch pt {
-	case ProjectTypeCLI, ProjectTypeLibrary, ProjectTypeWebAPI,
+	return oneOf(pt, ProjectTypeCLI, ProjectTypeLibrary, ProjectTypeWebAPI,
 		ProjectTypeGRPCService, ProjectTypeMicroservice, ProjectTypeDesktop,
-		ProjectTypeMobile, ProjectTypePlugin, ProjectTypeDaemon, ProjectTypeTool:
-		return true
-	default:
-		return false
-	}
+		ProjectTypeMobile, ProjectTypePlugin, ProjectTypeDaemon, ProjectTypeTool)
 }
 
 // String returns human-readable display name.
@@ -86,12 +81,7 @@ func (pt ProjectType) IsService() bool {
 
 // DefaultCGOEnabled returns true if project type typically requires CGO.
 func (pt ProjectType) DefaultCGOEnabled() bool {
-	switch pt {
-	case ProjectTypeDesktop, ProjectTypeWebAPI, ProjectTypeGRPCService:
-		return true
-	default:
-		return false
-	}
+	return oneOf(pt, ProjectTypeDesktop, ProjectTypeWebAPI, ProjectTypeGRPCService)
 }
 
 // DockerSupported returns true if project type supports Docker.
@@ -167,13 +157,8 @@ const (
 
 // IsValid returns true if FeatureLevel is valid.
 func (fl FeatureLevel) IsValid() bool {
-	switch fl {
-	case FeatureLevelNone, FeatureLevelBasic, FeatureLevelStandard,
-		FeatureLevelAdvanced, FeatureLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(fl, FeatureLevelNone, FeatureLevelBasic, FeatureLevelStandard,
+		FeatureLevelAdvanced, FeatureLevelEnterprise)
 }
 
 // String returns human-readable display name.

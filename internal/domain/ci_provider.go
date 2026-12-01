@@ -20,12 +20,7 @@ const (
 
 // IsValid returns true if CIProvider is a known provider.
 func (p CIProvider) IsValid() bool {
-	switch p {
-	case CIProviderGitHub, CIProviderForgejo, CIProviderDual, CIProviderNone:
-		return true
-	default:
-		return false
-	}
+	return oneOf(p, CIProviderGitHub, CIProviderForgejo, CIProviderDual, CIProviderNone)
 }
 
 // String returns human-readable display name.

@@ -432,10 +432,5 @@ func (de *DomainError) IsRecoverable() bool {
 
 // IsRetryable returns true if the operation can be retried.
 func (de *DomainError) IsRetryable() bool {
-	switch de.Code {
-	case ErrFileWriteFailed, ErrGitOperationFailed, ErrRegistryAccessDenied:
-		return true
-	default:
-		return false
-	}
+	return oneOf(de.Code, ErrFileWriteFailed, ErrGitOperationFailed, ErrRegistryAccessDenied)
 }

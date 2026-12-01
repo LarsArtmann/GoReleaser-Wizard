@@ -2,19 +2,7 @@ package domain
 
 // RequiresMainPath returns true if project type requires main path.
 func (pt ProjectType) RequiresMainPath() bool {
-	switch pt {
-	case ProjectTypeCLI, ProjectTypeDesktop, ProjectTypeDaemon, ProjectTypeTool:
-		return true
-	case ProjectTypeLibrary,
-		ProjectTypeWebAPI,
-		ProjectTypeGRPCService,
-		ProjectTypeMicroservice,
-		ProjectTypePlugin,
-		ProjectTypeMobile:
-		return false
-	default:
-		return false
-	}
+	return oneOf(pt, ProjectTypeCLI, ProjectTypeDesktop, ProjectTypeDaemon, ProjectTypeTool)
 }
 
 // GetGenerateActions returns whether actions should be generated.

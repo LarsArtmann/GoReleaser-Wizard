@@ -17,12 +17,7 @@ const (
 
 // IsValid returns true if CGOStatus is valid.
 func (cs CGOStatus) IsValid() bool {
-	switch cs {
-	case CGOStatusDisabled, CGOStatusEnabled, CGOStatusRequired:
-		return true
-	default:
-		return false
-	}
+	return oneOf(cs, CGOStatusDisabled, CGOStatusEnabled, CGOStatusRequired)
 }
 
 // String returns human-readable display name.
@@ -81,12 +76,7 @@ const (
 
 // IsValid returns true if SigningLevel is valid.
 func (sl SigningLevel) IsValid() bool {
-	switch sl {
-	case SigningLevelNone, SigningLevelBasic, SigningLevelAdvanced, SigningLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(sl, SigningLevelNone, SigningLevelBasic, SigningLevelAdvanced, SigningLevelEnterprise)
 }
 
 // String returns human-readable display name.
@@ -112,26 +102,12 @@ func (sl SigningLevel) IsEnabled() bool {
 
 // RequiresCosign returns true if level requires cosign.
 func (sl SigningLevel) RequiresCosign() bool {
-	switch sl {
-	case SigningLevelNone, SigningLevelBasic:
-		return false
-	case SigningLevelAdvanced, SigningLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(sl, SigningLevelAdvanced, SigningLevelEnterprise)
 }
 
 // RequiresKeyManagement returns true if level requires key management.
 func (sl SigningLevel) RequiresKeyManagement() bool {
-	switch sl {
-	case SigningLevelNone:
-		return false
-	case SigningLevelBasic, SigningLevelAdvanced, SigningLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(sl, SigningLevelBasic, SigningLevelAdvanced, SigningLevelEnterprise)
 }
 
 // GetRequiredTools returns tools required for this signing level.

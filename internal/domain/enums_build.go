@@ -19,13 +19,8 @@ const (
 
 // IsValid returns true if BuildLevel is valid.
 func (bl BuildLevel) IsValid() bool {
-	switch bl {
-	case BuildLevelMinimal, BuildLevelBasic, BuildLevelStandard,
-		BuildLevelAdvanced, BuildLevelEnterprise:
-		return true
-	default:
-		return false
-	}
+	return oneOf(bl, BuildLevelMinimal, BuildLevelBasic, BuildLevelStandard,
+		BuildLevelAdvanced, BuildLevelEnterprise)
 }
 
 // String returns human-readable display name.

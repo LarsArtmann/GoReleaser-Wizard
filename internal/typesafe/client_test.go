@@ -69,7 +69,7 @@ func TestAskSendsOneDeterministicPayload(t *testing.T) {
 
 	var answers map[string]wireAnswer
 	for range 5 {
-		response, err := client.Ask[wireAnswer](context.Background(), state, sampleQuestions())
+		response, err := client.Ask[wireAnswer](context.Background(), mustPayload(t, state))
 		if err != nil {
 			t.Fatalf("Ask: %v", err)
 		}
@@ -151,7 +151,7 @@ func TestAskFailsLoudly(t *testing.T) {
 
 			client := New("secret-key")
 			client.BaseURL = server.URL + "/v1/systemone"
-			_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
+			_, err := client.Ask[wireAnswer](context.Background(), mustPayload(t, wireState{}))
 			assertAPIError(t, err, test.wantMessage, test.wantDetails)
 		})
 	}
@@ -167,7 +167,7 @@ func TestAskMissingKeyNeverCallsTheAPI(t *testing.T) {
 
 	client := New("  ")
 	client.BaseURL = server.URL + "/v1/systemone"
-	_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
+	_, err := client.Ask[wireAnswer](context.Background(), mustPayload(t, wireState{}))
 	if !errors.Is(err, ErrMissingAPIKey) {
 		t.Fatalf("err = %v, want ErrMissingAPIKey", err)
 	}
@@ -182,7 +182,7 @@ func TestAskTransportFailures(t *testing.T) {
 
 	client := New("secret-key")
 	client.BaseURL = url
-	_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
+	_, err := client.Ask[wireAnswer](context.Background(), mustPayload(t, wireState{}))
 	assertAPIError(t, err, "Cannot reach TypeSafe", "")
 
 	slow := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
@@ -193,7 +193,7 @@ func TestAskTransportFailures(t *testing.T) {
 	client.BaseURL = slow.URL
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
-	_, err = client.Ask[wireAnswer](ctx, wireState{}, sampleQuestions())
+	_, err = client.Ask[wireAnswer](ctx, mustPayload(t, wireState{}))
 	assertAPIError(t, err, "timed out", "")
 }
 
@@ -207,7 +207,7 @@ func TestAskRejectsGarbage(t *testing.T) {
 
 	client := New("secret-key")
 	client.BaseURL = server.URL + "/v1/systemone"
-	_, err := client.Ask[wireAnswer](context.Background(), wireState{}, sampleQuestions())
+	_, err := client.Ask[wireAnswer](context.Background(), mustPayload(t, wireState{}))
 	assertAPIError(t, err, "not a System One response", "")
 }
 
@@ -230,4 +230,14 @@ func assertAPIError(t *testing.T, err error, wantMessage, wantDetails string) {
 	if wantDetails != "" && !strings.Contains(domainErr.Details, wantDetails) {
 		t.Errorf("details %q lack %q", domainErr.Details, wantDetails)
 	}
+}
+
+func mustPayload(t *testing.T, state any) []byte {
+	t.Helper()
+
+	payload, err := MarshalRequest(DefaultModel, state, sampleQuestions())
+	if err != nil {
+		t.Fatalf("MarshalRequest: %v", err)
+	}
+	return payload
 }

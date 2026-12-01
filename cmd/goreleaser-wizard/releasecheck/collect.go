@@ -9,7 +9,6 @@ package releasecheck
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -482,5 +481,3 @@ func truncate(text string, max int) string {
 
 	return strings.TrimSpace(cut) + "…"
 }
-
-var _ = errors.Is

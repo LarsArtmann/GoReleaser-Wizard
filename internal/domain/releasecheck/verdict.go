@@ -26,6 +26,7 @@ type ItemJudgment struct {
 	ID            string             `json:"id"`
 	Text          string             `json:"text"`
 	Source        string             `json:"source"`
+	Section       string             `json:"section,omitempty"`
 	Kind          ChangeKind         `json:"kind"`
 	ReversedKind  ChangeKind         `json:"reversed_kind,omitempty"`
 	DecisiveKind  ChangeKind         `json:"decisive_kind"`
@@ -182,6 +183,7 @@ func judgeEntry(entry ChangelogEntry, answers map[string]Answer) (ItemJudgment, 
 		ID:            entry.ID,
 		Text:          entry.Text,
 		Source:        SourceChangelog,
+		Section:       entry.Section,
 		Kind:          kind,
 		Agrees:        true,
 		Confidence:    answer.Confidence,

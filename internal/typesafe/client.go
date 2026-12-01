@@ -102,19 +102,14 @@ func MarshalRequest[Q any](model string, state any, questions map[string]Q) ([]b
 	return payload, nil
 }
 
-// Ask sends one request and returns the answers. A missing key, a transport
-// failure and any non-200 response come back as errors: a call that did not
-// happen must never read as an answer.
-func (c *Client) Ask[A any](ctx context.Context, state any, questions map[string]Question) (Response[A], error) {
+// Ask sends one marshaled request and returns the answers. A missing key, a
+// transport failure and any non-200 response come back as errors: a call that
+// did not happen must never read as an answer.
+func (c *Client) Ask[A any](ctx context.Context, payload []byte) (Response[A], error) {
 	var response Response[A]
 
 	if strings.TrimSpace(c.APIKey) == "" {
 		return response, ErrMissingAPIKey
-	}
-
-	payload, err := MarshalRequest(c.Model, state, questions)
-	if err != nil {
-		return response, err
 	}
 
 	body, err := c.post(ctx, payload)

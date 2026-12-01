@@ -34,6 +34,15 @@ func SanitizeInput(input string) string {
 	return input
 }
 
+// sanitizeOr sanitizes value, or returns emptyValue unchanged when value is empty.
+func sanitizeOr(value, emptyValue string) string {
+	if value == "" {
+		return emptyValue
+	}
+
+	return SanitizeInput(value)
+}
+
 // TemplateEscaper provides secure escaping for different output formats.
 type TemplateEscaper struct{}
 
@@ -44,12 +53,7 @@ func NewTemplateEscaper() *TemplateEscaper {
 
 // EscapeYAML escapes values for safe YAML output.
 func (te *TemplateEscaper) EscapeYAML(value string) string {
-	if value == "" {
-		return ""
-	}
-
-	// First sanitize the input
-	value = SanitizeInput(value)
+	value = sanitizeOr(value, "")
 
 	// YAML escaping rules - remove the premature escaping
 
@@ -76,12 +80,7 @@ func (te *TemplateEscaper) EscapeYAML(value string) string {
 
 // EscapeShell escapes values for safe shell command usage.
 func (te *TemplateEscaper) EscapeShell(value string) string {
-	if value == "" {
-		return ""
-	}
-
-	// Sanitize first
-	value = SanitizeInput(value)
+	value = sanitizeOr(value, "")
 
 	// Check for dangerous shell patterns
 	if containsShellInjection(value) {
@@ -97,12 +96,7 @@ func (te *TemplateEscaper) EscapeShell(value string) string {
 
 // EscapeGitHubActions escapes values for GitHub Actions workflow files.
 func (te *TemplateEscaper) EscapeGitHubActions(value string) string {
-	if value == "" {
-		return ""
-	}
-
-	// Sanitize first
-	value = SanitizeInput(value)
+	value = sanitizeOr(value, "")
 
 	// GitHub Actions YAML escaping
 	value = te.EscapeYAML(value)
@@ -118,12 +112,7 @@ func (te *TemplateEscaper) EscapeGitHubActions(value string) string {
 
 // EscapeJSON escapes values for JSON output.
 func (te *TemplateEscaper) EscapeJSON(value string) string {
-	if value == "" {
-		return `""`
-	}
-
-	// Sanitize first
-	value = SanitizeInput(value)
+	value = sanitizeOr(value, `""`)
 
 	// JSON escaping
 	value = strings.ReplaceAll(value, `\`, `\\`)
@@ -137,12 +126,7 @@ func (te *TemplateEscaper) EscapeJSON(value string) string {
 
 // EscapeDockerLabel escapes values for Docker labels.
 func (te *TemplateEscaper) EscapeDockerLabel(value string) string {
-	if value == "" {
-		return ""
-	}
-
-	// Sanitize first
-	value = SanitizeInput(value)
+	value = sanitizeOr(value, "")
 
 	// Docker labels have specific restrictions
 	// Must match pattern: [a-zA-Z0-9._-]+

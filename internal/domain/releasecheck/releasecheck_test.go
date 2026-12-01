@@ -35,11 +35,14 @@ func TestParseVersion(t *testing.T) {
 				if err == nil {
 					t.Fatalf("ParseVersion(%q) = %v, want an error", test.raw, got)
 				}
+
 				return
 			}
+
 			if err != nil {
 				t.Fatalf("ParseVersion(%q): %v", test.raw, err)
 			}
+
 			if got != test.want {
 				t.Fatalf("ParseVersion(%q) = %+v, want %+v", test.raw, got, test.want)
 			}
@@ -59,7 +62,12 @@ func TestVersionNext(t *testing.T) {
 		{name: "patch", start: Version{1, 2, 3, ""}, bump: BumpPatch, want: "v1.2.4"},
 		{name: "minor resets patch", start: Version{0, 3, 7, ""}, bump: BumpMinor, want: "v0.4.0"},
 		{name: "major resets minor and patch", start: Version{1, 9, 2, ""}, bump: BumpMajor, want: "v2.0.0"},
-		{name: "none keeps the numbers and drops a pre-release suffix", start: Version{1, 0, 0, "-rc.1"}, bump: BumpNone, want: "v1.0.0"},
+		{
+			name:  "none keeps the numbers and drops a pre-release suffix",
+			start: Version{1, 0, 0, "-rc.1"},
+			bump:  BumpNone,
+			want:  "v1.0.0",
+		},
 		{name: "unknown bump changes nothing", start: Version{1, 2, 3, ""}, bump: Bump("weekly"), want: "v1.2.3"},
 	}
 
@@ -78,9 +86,9 @@ func TestBumpFor(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		kind        ChangeKind
-		preRelease  bool
-		want        Bump
+		kind       ChangeKind
+		preRelease bool
+		want       Bump
 	}{
 		{KindInternal, false, BumpNone},
 		{KindDependency, false, BumpPatch},
@@ -100,21 +108,30 @@ func TestBumpFor(t *testing.T) {
 
 // answers builds the answer map Decide expects for a state, giving every
 // change the same kind in both option orders unless overridden.
-func answers(state State, kind ChangeKind, reversed map[string]ChangeKind, entries map[string]ChangeKind) map[string]Answer {
+func answers(
+	state State,
+	kind ChangeKind,
+	reversed map[string]ChangeKind,
+	entries map[string]ChangeKind,
+) map[string]Answer {
 	result := map[string]Answer{}
 	for _, change := range state.Changes {
 		result[changeKindPrefix+change.ID] = Answer{Type: "choice", Choice: string(kind), Confidence: 0.9}
 		result[changeKindReversedPrefix+change.ID] = Answer{Type: "choice", Choice: string(kind), Confidence: 0.9}
 	}
+
 	for id, reversedKind := range reversed {
 		result[changeKindReversedPrefix+id] = Answer{Type: "choice", Choice: string(reversedKind), Confidence: 0.6}
 	}
+
 	for id, entryKind := range entries {
 		result[entryKindPrefix+id] = Answer{Type: "choice", Choice: string(entryKind), Confidence: 0.8}
 	}
+
 	for _, name := range []string{aggregateBreaks, aggregateCapability, aggregateDefect, aggregateUserVisible, aggregateDependency, unfinishedMigration, unfinishedPartial} {
 		result[name] = Answer{Type: "noul", Noul: 0.05}
 	}
+
 	return result
 }
 
@@ -137,32 +154,54 @@ func TestDecide(t *testing.T) {
 		wantIn      string // substring that must appear in reasons or notes
 	}{
 		{
-			name: "empty state needs nothing", state: State{Project: "demo"}, answers: answers(State{}, KindInternal, nil, nil),
-			wantBump: BumpNone, wantVersion: "", wantReview: false,
+			name:        "empty state needs nothing",
+			state:       State{Project: "demo"},
+			answers:     answers(State{}, KindInternal, nil, nil),
+			wantBump:    BumpNone,
+			wantVersion: "",
+			wantReview:  false,
 		},
 		{
-			name: "internal only", state: state("v1.2.3", one, two), answers: answers(state("v1.2.3", one, two), KindInternal, nil, nil),
-			wantBump: BumpNone, wantVersion: "",
+			name:        "internal only",
+			state:       state("v1.2.3", one, two),
+			answers:     answers(state("v1.2.3", one, two), KindInternal, nil, nil),
+			wantBump:    BumpNone,
+			wantVersion: "",
 		},
 		{
-			name: "fix is a patch", state: state("v1.2.3", one), answers: answers(state("v1.2.3", one), KindFix, nil, nil),
-			wantBump: BumpPatch, wantVersion: "v1.2.4",
+			name:        "fix is a patch",
+			state:       state("v1.2.3", one),
+			answers:     answers(state("v1.2.3", one), KindFix, nil, nil),
+			wantBump:    BumpPatch,
+			wantVersion: "v1.2.4",
 		},
 		{
-			name: "dependency update is a patch", state: state("v1.2.3", one), answers: answers(state("v1.2.3", one), KindDependency, nil, nil),
-			wantBump: BumpPatch, wantVersion: "v1.2.4",
+			name:        "dependency update is a patch",
+			state:       state("v1.2.3", one),
+			answers:     answers(state("v1.2.3", one), KindDependency, nil, nil),
+			wantBump:    BumpPatch,
+			wantVersion: "v1.2.4",
 		},
 		{
-			name: "capability is a minor", state: state("v1.2.3", one), answers: answers(state("v1.2.3", one), KindCapability, nil, nil),
-			wantBump: BumpMinor, wantVersion: "v1.3.0",
+			name:        "capability is a minor",
+			state:       state("v1.2.3", one),
+			answers:     answers(state("v1.2.3", one), KindCapability, nil, nil),
+			wantBump:    BumpMinor,
+			wantVersion: "v1.3.0",
 		},
 		{
-			name: "breaking is a major after 1.0", state: state("v1.2.3", one), answers: answers(state("v1.2.3", one), KindBreaking, nil, nil),
-			wantBump: BumpMajor, wantVersion: "v2.0.0",
+			name:        "breaking is a major after 1.0",
+			state:       state("v1.2.3", one),
+			answers:     answers(state("v1.2.3", one), KindBreaking, nil, nil),
+			wantBump:    BumpMajor,
+			wantVersion: "v2.0.0",
 		},
 		{
-			name: "breaking is a minor before 1.0", state: state("v0.3.0", one), answers: answers(state("v0.3.0", one), KindBreaking, nil, nil),
-			wantBump: BumpMinor, wantVersion: "v0.4.0",
+			name:        "breaking is a minor before 1.0",
+			state:       state("v0.3.0", one),
+			answers:     answers(state("v0.3.0", one), KindBreaking, nil, nil),
+			wantBump:    BumpMinor,
+			wantVersion: "v0.4.0",
 		},
 		{
 			name: "highest kind wins across changes", state: state("v0.3.0", one, two),
@@ -170,18 +209,19 @@ func TestDecide(t *testing.T) {
 				got := answers(state("v0.3.0", one, two), KindFix, nil, nil)
 				got[changeKindPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability)}
 				got[changeKindReversedPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability)}
+
 				return got
 			}(),
 			wantBump: BumpMinor, wantVersion: "v0.4.0",
 		},
 		{
 			name: "no tag yet proposes a first release", state: State{Project: "demo", Changes: []Change{one}},
-			answers: answers(state("", one), KindCapability, nil, nil),
+			answers:  answers(state("", one), KindCapability, nil, nil),
 			wantBump: BumpMinor, wantVersion: "v0.1.0",
 		},
 		{
 			name: "disputed change that decides the bump needs review", state: state("v1.2.3", one),
-			answers: answers(state("v1.2.3", one), KindFix, map[string]ChangeKind{"a1": KindCapability}, nil),
+			answers:  answers(state("v1.2.3", one), KindFix, map[string]ChangeKind{"a1": KindCapability}, nil),
 			wantBump: BumpMinor, wantVersion: "v1.3.0", wantReview: true, wantIn: "disagree",
 		},
 		{
@@ -190,6 +230,7 @@ func TestDecide(t *testing.T) {
 				got := answers(state("v1.2.3", one, two), KindBreaking, nil, nil)
 				got[changeKindPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindFix)}
 				got[changeKindReversedPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindInternal)}
+
 				return got
 			}(),
 			wantBump: BumpMajor, wantVersion: "v2.0.0", wantReview: false,
@@ -199,6 +240,7 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3", one), KindFix, nil, nil)
 				got[aggregateBreaks] = Answer{Type: "noul", Noul: 0.91}
+
 				return got
 			}(),
 			wantBump: BumpPatch, wantVersion: "v1.2.4", wantReview: true, wantIn: "read as a whole",
@@ -210,6 +252,7 @@ func TestDecide(t *testing.T) {
 				for name, value := range map[string]float64{aggregateBreaks: 0.01, aggregateCapability: 0.02, aggregateDefect: 0.03} {
 					got[name] = Answer{Type: "noul", Noul: value}
 				}
+
 				return got
 			}(),
 			wantBump: BumpMinor, wantVersion: "v1.3.0", wantReview: false,
@@ -219,6 +262,7 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3", one), KindFix, nil, nil)
 				got[aggregateBreaks] = Answer{Type: "noul", Noul: 0.49}
+
 				return got
 			}(),
 			wantBump: BumpPatch, wantVersion: "v1.2.4", wantReview: false, wantIn: "might contain a breaking change",
@@ -228,6 +272,7 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3", one), KindCapability, nil, nil)
 				got[unfinishedPartial] = Answer{Type: "noul", Noul: 0.9}
+
 				return got
 			}(),
 			wantBump: BumpMinor, wantVersion: "v1.3.0", wantReview: true, wantIn: "unfinished work",
@@ -237,6 +282,7 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3"), KindInternal, nil, nil)
 				got[aggregateDependency] = Answer{Type: "noul", Noul: 0.95}
+
 				return got
 			}(),
 			wantBump: BumpNone, wantVersion: "", wantReview: true, wantIn: "read as a whole",
@@ -251,15 +297,24 @@ func TestDecide(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Decide: %v", err)
 			}
+
 			if verdict.Bump != test.wantBump {
 				t.Errorf("Bump = %s, want %s (summary: %s)", verdict.Bump, test.wantBump, verdict.Summary)
 			}
+
 			if verdict.RecommendedVersion != test.wantVersion {
 				t.Errorf("RecommendedVersion = %q, want %q", verdict.RecommendedVersion, test.wantVersion)
 			}
+
 			if verdict.NeedsReview != test.wantReview {
-				t.Errorf("NeedsReview = %t, want %t (reasons %v)", verdict.NeedsReview, test.wantReview, verdict.ReviewReasons)
+				t.Errorf(
+					"NeedsReview = %t, want %t (reasons %v)",
+					verdict.NeedsReview,
+					test.wantReview,
+					verdict.ReviewReasons,
+				)
 			}
+
 			if test.wantIn != "" {
 				joined := strings.Join(verdict.ReviewReasons, "\n") + "\n" + strings.Join(verdict.Notes, "\n")
 				if !strings.Contains(joined, test.wantIn) {
@@ -274,23 +329,35 @@ func TestDecideChangelogEntries(t *testing.T) {
 	t.Parallel()
 
 	state := State{
-		Project:          "demo",
-		CurrentVersion:   "v0.3.0",
-		ChangelogEntries: []ChangelogEntry{{ID: "e1", Section: "Added", Text: "docs"}, {ID: "e2", Section: "Fixed", Text: "crash"}},
+		Project:        "demo",
+		CurrentVersion: "v0.3.0",
+		ChangelogEntries: []ChangelogEntry{
+			{ID: "e1", Section: "Added", Text: "docs"},
+			{ID: "e2", Section: "Fixed", Text: "crash"},
+		},
 	}
-	got, err := Decide(state, answers(state, KindInternal, nil, map[string]ChangeKind{"e1": KindInternal, "e2": KindFix}))
+
+	got, err := Decide(
+		state,
+		answers(state, KindInternal, nil, map[string]ChangeKind{"e1": KindInternal, "e2": KindFix}),
+	)
 	if err != nil {
 		t.Fatalf("Decide: %v", err)
 	}
+
 	if got.Bump != BumpPatch || got.RecommendedVersion != "v0.3.1" {
 		t.Errorf("bump = %s %s, want patch v0.3.1", got.Bump, got.RecommendedVersion)
 	}
+
 	if len(got.InternalChangelog) != 1 || got.InternalChangelog[0].ID != "e1" {
 		t.Errorf("InternalChangelog = %+v, want only e1", got.InternalChangelog)
 	}
-	if len(got.ReleaseNotes) != 1 || got.ReleaseNotes[0].Source != SourceChangelog || got.ReleaseNotes[0].Text != "crash" {
+
+	if len(got.ReleaseNotes) != 1 || got.ReleaseNotes[0].Source != SourceChangelog ||
+		got.ReleaseNotes[0].Text != "crash" {
 		t.Errorf("ReleaseNotes = %+v, want the changelog fix", got.ReleaseNotes)
 	}
+
 	if got.Counts[KindInternal] != 1 {
 		t.Errorf("Counts = %v, want one internal item", got.Counts)
 	}
@@ -303,6 +370,7 @@ func TestDecideRejectsBadAnswers(t *testing.T) {
 
 	missing := answers(state, KindFix, nil, nil)
 	delete(missing, changeKindPrefix+"a1")
+
 	if _, err := Decide(state, missing); !errors.Is(err, ErrMissingAnswer) {
 		t.Errorf("missing answer: err = %v, want ErrMissingAnswer", err)
 	}
@@ -332,18 +400,22 @@ func TestQuestionsDeterministic(t *testing.T) {
 
 	render := func() string {
 		names, questions := Questions(state)
+
 		type ordered struct {
-			Name     string    `json:"name"`
+			Name     string   `json:"name"`
 			Question Question `json:"question"`
 		}
+
 		sequence := make([]ordered, 0, len(names))
 		for _, name := range names {
 			sequence = append(sequence, ordered{Name: name, Question: questions[name]})
 		}
+
 		raw, err := json.Marshal(sequence)
 		if err != nil {
 			t.Fatalf("marshal: %v", err)
 		}
+
 		return string(raw)
 	}
 
@@ -367,13 +439,23 @@ func TestQuestionsDeterministic(t *testing.T) {
 	}
 
 	wantNames := []string{
-		"change_kind_a1", "change_kind_reversed_a1", "change_kind_b2", "change_kind_reversed_b2",
+		"change_kind_a1",
+		"change_kind_reversed_a1",
+		"change_kind_b2",
+		"change_kind_reversed_b2",
 		"entry_kind_e1",
-		aggregateBreaks, aggregateCapability, aggregateDefect, aggregateUserVisible, aggregateDependency, unfinishedMigration, unfinishedPartial,
+		aggregateBreaks,
+		aggregateCapability,
+		aggregateDefect,
+		aggregateUserVisible,
+		aggregateDependency,
+		unfinishedMigration,
+		unfinishedPartial,
 	}
 	if len(sequence) != len(wantNames) {
 		t.Fatalf("got %d questions, want %d", len(sequence), len(wantNames))
 	}
+
 	for index, want := range wantNames {
 		if sequence[index].Name != want {
 			t.Errorf("question %d = %s, want %s", index, sequence[index].Name, want)
@@ -381,23 +463,34 @@ func TestQuestionsDeterministic(t *testing.T) {
 	}
 
 	forward := firstJSONKey(t, first, "change_kind_a1")
+
 	reversed := firstJSONKey(t, first, "change_kind_reversed_a1")
 	if forward != "breaking_change" || reversed != "internal_only" {
 		t.Errorf("criteria start with %q then %q, want breaking_change then internal_only", forward, reversed)
 	}
 
-	if !strings.Contains(sequence[0].Question.Instructions, `(files in: cmd, internal/domain). What kind of change is this for the users of demo?`) {
+	if !strings.Contains(
+		sequence[0].Question.Instructions,
+		`(files in: cmd, internal/domain). What kind of change is this for the users of demo?`,
+	) {
 		t.Errorf("change question = %q", sequence[0].Question.Instructions)
 	}
+
 	if strings.Contains(sequence[2].Question.Instructions, "files in:") {
 		t.Errorf("change without areas still names files: %q", sequence[2].Question.Instructions)
 	}
-	if !strings.HasSuffix(sequence[2].Question.Instructions, "…\". What kind of change is this for the users of demo?") {
+
+	if !strings.HasSuffix(
+		sequence[2].Question.Instructions,
+		"…\". What kind of change is this for the users of demo?",
+	) {
 		t.Errorf("long subject is not truncated: %q", sequence[2].Question.Instructions)
 	}
+
 	if !strings.Contains(sequence[4].Question.Instructions, `Changelog entry under "Added": "thing".`) {
 		t.Errorf("entry question = %q", sequence[4].Question.Instructions)
 	}
+
 	if !strings.Contains(sequence[5].Question.Instructions, "`changes` and `changelog_entries`") {
 		t.Errorf("aggregate question = %q", sequence[5].Question.Instructions)
 	}
@@ -434,16 +527,19 @@ func TestQuestionsAndDecideAgreeOnNames(t *testing.T) {
 	for _, name := range names {
 		answered[name] = Answer{Type: "noul", Noul: rand.Float64() * noThreshold}
 	}
+
 	for _, change := range state.Changes {
 		answered[changeKindPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix)}
 		answered[changeKindReversedPrefix+change.ID] = Answer{Type: "choice", Choice: string(KindFix)}
 	}
+
 	answered[entryKindPrefix+"e1"] = Answer{Type: "choice", Choice: string(KindInternal)}
 
 	verdict, err := Decide(state, answered)
 	if err != nil {
 		t.Fatalf("Decide with answers to exactly the emitted questions: %v", err)
 	}
+
 	if verdict.Bump != BumpPatch {
 		t.Errorf("Bump = %s, want patch", verdict.Bump)
 	}
@@ -458,11 +554,14 @@ func firstJSONKey(t *testing.T, payload, name string) string {
 	if start == -1 {
 		t.Fatalf("question %s not in payload", name)
 	}
+
 	criteria := strings.Index(payload[start:], `"criteria":{`)
 	if criteria == -1 {
 		t.Fatalf("question %s has no criteria", name)
 	}
+
 	rest := payload[start+criteria+len("\"criteria\":{\""):]
 	end := strings.Index(rest, `"`)
+
 	return rest[:end]
 }

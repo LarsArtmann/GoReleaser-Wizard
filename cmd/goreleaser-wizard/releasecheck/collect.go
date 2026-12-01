@@ -60,23 +60,25 @@ type CollectOptions struct {
 // Facts are the numbers code measures around a state. They stay out of the
 // state on purpose: the model judges changes, code owns arithmetic.
 type Facts struct {
-	Repo             string `json:"repo"`
-	Tag              string `json:"tag"`
-	TagDate          string `json:"tag_date"`
-	DaysSinceTag     int    `json:"days_since_tag"`
-	TotalCommits     int    `json:"total_commits"`
-	NoiseCommits     int    `json:"noise_commits"`
-	InformativeCommits int  `json:"informative_commits"`
-	ListedChanges    int    `json:"listed_changes"`
-	TruncatedChanges bool   `json:"truncated_changes"`
-	ListedEntries    int    `json:"listed_entries"`
-	ChangelogSource  string `json:"changelog_source,omitempty"`
+	Repo               string `json:"repo"`
+	Tag                string `json:"tag"`
+	TagDate            string `json:"tag_date"`
+	DaysSinceTag       int    `json:"days_since_tag"`
+	TotalCommits       int    `json:"total_commits"`
+	NoiseCommits       int    `json:"noise_commits"`
+	InformativeCommits int    `json:"informative_commits"`
+	ListedChanges      int    `json:"listed_changes"`
+	TruncatedChanges   bool   `json:"truncated_changes"`
+	ListedEntries      int    `json:"listed_entries"`
+	ChangelogSource    string `json:"changelog_source,omitempty"`
 }
 
 var (
-	noisePattern = regexp.MustCompile(`(?i)^(chore: auto-commit|merge (pull request|branch|remote-tracking|remote|tag)|squash and merge)`)
-	semverTag    = regexp.MustCompile(`(^|/)v?\d+\.\d+\.\d+$`)
-	moduleLine   = regexp.MustCompile(`(?m)^module\s+(\S+)`)
+	noisePattern = regexp.MustCompile(
+		`(?i)^(chore: auto-commit|merge (pull request|branch|remote-tracking|remote|tag)|squash and merge)`,
+	)
+	semverTag  = regexp.MustCompile(`(^|/)v?\d+\.\d+\.\d+$`)
+	moduleLine = regexp.MustCompile(`(?m)^module\s+(\S+)`)
 )
 
 // execRunner runs the real git binary in the repository.
@@ -84,8 +86,11 @@ type execRunner struct{ dir string }
 
 func (r execRunner) Run(ctx context.Context, args ...string) (string, error) {
 	command := exec.CommandContext(ctx, "git", append([]string{"-C", r.dir}, args...)...)
+
 	var stdout, stderr bytes.Buffer
+
 	command.Stdout = &stdout
+
 	command.Stderr = &stderr
 	if err := command.Run(); err != nil {
 		return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
@@ -110,15 +115,19 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 	if opts.MaxChanges <= 0 {
 		opts.MaxChanges = DefaultMaxChanges
 	}
+
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = DefaultMaxEntries
 	}
+
 	if opts.Runner == nil {
 		opts.Runner = execRunner{dir: opts.RepoDir}
 	}
+
 	if opts.ReadFile == nil {
 		opts.ReadFile = os.ReadFile
 	}
+
 	if opts.Today.IsZero() {
 		opts.Today = time.Now()
 	}
@@ -129,6 +138,7 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 		if err != nil {
 			return state, facts, err
 		}
+
 		tag = newest
 	}
 
@@ -141,10 +151,12 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 	if err != nil {
 		return state, facts, gitError("rev-list --count "+rangeArg, err)
 	}
+
 	facts.TotalCommits, err = strconv.Atoi(strings.TrimSpace(totalRaw))
 	if err != nil {
 		return state, facts, gitError("rev-list --count "+rangeArg, err)
 	}
+
 	facts.Tag = tag
 
 	if tag != "" {
@@ -152,6 +164,7 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 		if err != nil {
 			return state, facts, gitError("log -1 "+tag, err)
 		}
+
 		facts.TagDate = strings.TrimSpace(tagDate)
 		if tagTime, err := time.Parse("2006-01-02", facts.TagDate); err == nil {
 			facts.DaysSinceTag = int(opts.Today.Sub(tagTime).Hours() / 24)
@@ -169,19 +182,29 @@ func Collect(ctx context.Context, opts CollectOptions) (releasecheck.State, Fact
 	state.Description = readmeDescription(opts.ReadFile, opts.RepoDir)
 
 	var listed []releasecheck.Change
+
 	for _, change := range changes {
 		if noisePattern.MatchString(change.Subject) {
 			facts.NoiseCommits++
+
 			continue
 		}
+
 		listed = append(listed, change)
 	}
+
 	facts.InformativeCommits = len(listed)
 	if len(listed) > opts.MaxChanges {
 		facts.TruncatedChanges = true
-		state.ChangesNote = fmt.Sprintf("changes lists the %d most recent of %d changes since %s", opts.MaxChanges, len(listed), tag)
+		state.ChangesNote = fmt.Sprintf(
+			"changes lists the %d most recent of %d changes since %s",
+			opts.MaxChanges,
+			len(listed),
+			tag,
+		)
 		listed = listed[:opts.MaxChanges]
 	}
+
 	state.Changes = listed
 	facts.ListedChanges = len(listed)
 
@@ -200,6 +223,7 @@ func newestTag(ctx context.Context, runner GitRunner) (string, error) {
 	if err != nil {
 		return "", gitError("tag --merged HEAD", err)
 	}
+
 	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if semverTag.MatchString(line) {
@@ -211,8 +235,10 @@ func newestTag(ctx context.Context, runner GitRunner) (string, error) {
 }
 
 func parseLog(raw string) []releasecheck.Change {
-	var changes []releasecheck.Change
-	var current *releasecheck.Change
+	var (
+		changes []releasecheck.Change
+		current *releasecheck.Change
+	)
 
 	for line := range strings.SplitSeq(raw, "\n") {
 		switch {
@@ -221,6 +247,7 @@ func parseLog(raw string) []releasecheck.Change {
 			if len(parts) != 3 {
 				continue
 			}
+
 			changes = append(changes, releasecheck.Change{
 				ID:      parts[0],
 				Date:    parts[1],
@@ -248,11 +275,13 @@ func areaOf(path string) string {
 	if len(segments) == 1 {
 		return segments[0]
 	}
+
 	switch segments[0] {
 	case "internal", "cmd", "pkg", "modules":
 		if len(segments) >= 3 {
 			return segments[0] + "/" + segments[1]
 		}
+
 		return segments[0]
 	default:
 		return segments[0]
@@ -266,20 +295,26 @@ func summarizeAreas(areas []string) []string {
 	for _, area := range areas {
 		counts[area]++
 	}
+
 	unique := make([]string, 0, len(counts))
 	for area := range counts {
 		unique = append(unique, area)
 	}
+
 	sort.Slice(unique, func(i, j int) bool {
 		if counts[unique[i]] != counts[unique[j]] {
 			return counts[unique[i]] > counts[unique[j]]
 		}
+
 		return unique[i] < unique[j]
 	})
+
 	if len(unique) > maxAreas {
 		unique = unique[:maxAreas]
 	}
+
 	sort.Strings(unique)
+
 	if len(unique) == 0 {
 		return nil
 	}
@@ -320,10 +355,14 @@ func readmeDescription(readFile func(string) ([]byte, error), repoDir string) st
 		if err != nil {
 			continue
 		}
+
 		for line := range strings.SplitSeq(string(raw), "\n") {
 			trimmed := strings.TrimSpace(line)
 			if trimmed == "" || strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "[![") ||
-				strings.HasPrefix(trimmed, "![") || strings.HasPrefix(trimmed, "---") || strings.HasPrefix(trimmed, "|") ||
+				strings.HasPrefix(
+					trimmed,
+					"![",
+				) || strings.HasPrefix(trimmed, "---") || strings.HasPrefix(trimmed, "|") ||
 				strings.HasPrefix(trimmed, "<") || strings.HasPrefix(trimmed, "=") || strings.HasPrefix(trimmed, ">") ||
 				strings.HasPrefix(trimmed, "[") {
 				continue
@@ -337,7 +376,14 @@ func readmeDescription(readFile func(string) ([]byte, error), repoDir string) st
 }
 
 var (
-	changelogNames       = []string{"CHANGELOG.md", "Changelog.md", "CHANGELOG", "changelog.md", "CHANGELOG.yml", "CHANGELOG.yaml"}
+	changelogNames = []string{
+		"CHANGELOG.md",
+		"Changelog.md",
+		"CHANGELOG",
+		"changelog.md",
+		"CHANGELOG.yml",
+		"CHANGELOG.yaml",
+	}
 	versionHeaderPattern = regexp.MustCompile(`\[(unreleased|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\s*-\s*[0-9-]+)?)\]`)
 	versionCore          = regexp.MustCompile(`(\d+)\.(\d+)\.(\d+)`)
 	placeholderBullet    = regexp.MustCompile(`(?i)^(nothing yet\.?|no changes\.?|tbd\.?|n/?a\.?)$`)
@@ -346,7 +392,11 @@ var (
 // changelogEntries returns the top-level bullets of the changelog section that
 // describes unreleased work: the `[Unreleased]` section when it has content,
 // otherwise the newest versioned section when it is newer than the tag.
-func changelogEntries(readFile func(string) ([]byte, error), repoDir, tag string, maxEntries int) ([]releasecheck.ChangelogEntry, string) {
+func changelogEntries(
+	readFile func(string) ([]byte, error),
+	repoDir, tag string,
+	maxEntries int,
+) ([]releasecheck.ChangelogEntry, string) {
 	var (
 		raw     []byte
 		found   string
@@ -356,14 +406,17 @@ func changelogEntries(readFile func(string) ([]byte, error), repoDir, tag string
 		raw, readErr = readFile(filepath.Join(repoDir, name))
 		if readErr == nil {
 			found = name
+
 			break
 		}
 	}
+
 	if readErr != nil || found == "" {
 		return nil, ""
 	}
 
 	lines := strings.Split(string(raw), "\n")
+
 	start, end, version, header := findReleaseSection(lines)
 	if start == -1 {
 		return nil, ""
@@ -371,6 +424,7 @@ func changelogEntries(readFile func(string) ([]byte, error), repoDir, tag string
 
 	if version != "" && tag != "" {
 		tagMatch := versionCore.FindStringSubmatch(tag)
+
 		versionMatch := versionCore.FindStringSubmatch(version)
 		if tagMatch != nil && versionMatch != nil && !isNewer(versionMatch, tagMatch) {
 			return nil, ""
@@ -385,6 +439,7 @@ func changelogEntries(readFile func(string) ([]byte, error), repoDir, tag string
 	section := header
 	entries := make([]releasecheck.ChangelogEntry, 0, len(body))
 	current := ""
+
 	for _, line := range body {
 		trimmed := strings.TrimSpace(line)
 		switch {
@@ -395,6 +450,7 @@ func changelogEntries(readFile func(string) ([]byte, error), repoDir, tag string
 			if placeholderBullet.MatchString(text) {
 				continue
 			}
+
 			current = text
 			entries = append(entries, releasecheck.ChangelogEntry{
 				ID:      "entry" + strconv.Itoa(len(entries)+1),
@@ -424,15 +480,19 @@ func findReleaseSection(lines []string) (start, end int, version, header string)
 		if !strings.HasPrefix(line, "## ") {
 			continue
 		}
+
 		match := versionHeaderPattern.FindStringSubmatch(line)
 		if match == nil {
 			continue
 		}
+
 		start = index
 		header = strings.TrimSpace(line)
+
 		if !strings.EqualFold(match[1], "unreleased") {
 			version = match[1]
 		}
+
 		for next := index + 1; next < len(lines); next++ {
 			if strings.HasPrefix(lines[next], "## ") {
 				return start, next, version, header
@@ -461,6 +521,7 @@ func hasBullet(lines []string) bool {
 func isNewer(left, right []string) bool {
 	for index := 1; index <= 3; index++ {
 		leftValue, _ := strconv.Atoi(left[index])
+
 		rightValue, _ := strconv.Atoi(right[index])
 		if leftValue != rightValue {
 			return leftValue > rightValue
@@ -474,6 +535,7 @@ func truncate(text string, max int) string {
 	if len(text) <= max {
 		return text
 	}
+
 	cut := text[:max]
 	if index := strings.LastIndexAny(cut, " \t"); index > max/2 {
 		cut = cut[:index]

@@ -72,6 +72,7 @@ func (k ChangeKind) Rank() int {
 // IsValid reports whether the kind is one of the five known option names.
 func (k ChangeKind) IsValid() bool {
 	_, ok := kindRank[k]
+
 	return ok
 }
 
@@ -89,6 +90,7 @@ func BumpFor(kind ChangeKind, preRelease bool) Bump {
 		if preRelease {
 			return BumpMinor
 		}
+
 		return BumpMajor
 	case KindCapability:
 		return BumpMinor
@@ -150,6 +152,7 @@ func MarshalState(state State) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal release-check state: %w", err)
 	}
+
 	return raw, nil
 }
 

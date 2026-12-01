@@ -17,7 +17,7 @@ const (
 
 // Source values say where an item under judgment came from.
 const (
-	SourceCommit   = "commit"
+	SourceCommit    = "commit"
 	SourceChangelog = "changelog"
 )
 
@@ -48,24 +48,24 @@ type AggregateJudgment struct {
 
 // Verdict is the release decision for one state.
 type Verdict struct {
-	Project            string            `json:"project"`
-	CurrentVersion     string            `json:"current_version"`
-	Bump               Bump              `json:"bump"`
-	RecommendedVersion string            `json:"recommended_version,omitempty"`
-	HighestKind        ChangeKind        `json:"highest_kind"`
-	Summary            string            `json:"summary"`
+	Project            string             `json:"project"`
+	CurrentVersion     string             `json:"current_version"`
+	Bump               Bump               `json:"bump"`
+	RecommendedVersion string             `json:"recommended_version,omitempty"`
+	HighestKind        ChangeKind         `json:"highest_kind"`
+	Summary            string             `json:"summary"`
 	Counts             map[ChangeKind]int `json:"counts"`
-	Items              []ItemJudgment    `json:"items"`
-	ReleaseNotes       []ItemJudgment    `json:"release_notes"`
-	InternalChangelog  []ItemJudgment    `json:"internal_changelog_entries"`
-	Disputed           []ItemJudgment    `json:"disputed"`
-	Aggregate          AggregateJudgment `json:"aggregate"`
-	AggregateBump      Bump              `json:"aggregate_bump"`
-	NeedsReview        bool              `json:"needs_review"`
-	ReviewReasons      []string          `json:"review_reasons"`
-	Notes              []string          `json:"notes"`
-	Model              string            `json:"model,omitempty"`
-	InputTokens        int               `json:"input_tokens"`
+	Items              []ItemJudgment     `json:"items"`
+	ReleaseNotes       []ItemJudgment     `json:"release_notes"`
+	InternalChangelog  []ItemJudgment     `json:"internal_changelog_entries"`
+	Disputed           []ItemJudgment     `json:"disputed"`
+	Aggregate          AggregateJudgment  `json:"aggregate"`
+	AggregateBump      Bump               `json:"aggregate_bump"`
+	NeedsReview        bool               `json:"needs_review"`
+	ReviewReasons      []string           `json:"review_reasons"`
+	Notes              []string           `json:"notes"`
+	Model              string             `json:"model,omitempty"`
+	InputTokens        int                `json:"input_tokens"`
 }
 
 // Decide turns the model's answers about a state into a release verdict.
@@ -82,11 +82,13 @@ type Verdict struct {
 // a failure, never read as "internal".
 func Decide(state State, answers map[string]Answer) (Verdict, error) {
 	current := Version{}
+
 	if state.CurrentVersion != "" {
 		parsed, err := ParseVersion(state.CurrentVersion)
 		if err != nil {
 			return Verdict{}, err
 		}
+
 		current = parsed
 	}
 
@@ -103,6 +105,7 @@ func Decide(state State, answers map[string]Answer) (Verdict, error) {
 		if err != nil {
 			return Verdict{}, err
 		}
+
 		verdict.absorb(judgment, decisive)
 	}
 
@@ -111,6 +114,7 @@ func Decide(state State, answers map[string]Answer) (Verdict, error) {
 		if err != nil {
 			return Verdict{}, err
 		}
+
 		verdict.absorb(judgment, decisive)
 	}
 
@@ -118,6 +122,7 @@ func Decide(state State, answers map[string]Answer) (Verdict, error) {
 
 	verdict.Aggregate = readAggregate(answers)
 	verdict.AggregateBump = BumpFor(verdict.Aggregate.highestKind(), current.IsPreRelease())
+
 	verdict.Bump = BumpFor(verdict.HighestKind, current.IsPreRelease())
 	if verdict.Bump != BumpNone {
 		verdict.RecommendedVersion = current.Next(verdict.Bump).String()
@@ -139,7 +144,12 @@ func judgeChange(change Change, answers map[string]Answer) (ItemJudgment, Change
 
 	kind := ChangeKind(forward.Choice)
 	if !kind.IsValid() {
-		return ItemJudgment{}, KindInternal, fmt.Errorf("change %s: %q: %w", change.ID, forward.Choice, ErrUnknownChangeKind)
+		return ItemJudgment{}, KindInternal, fmt.Errorf(
+			"change %s: %q: %w",
+			change.ID,
+			forward.Choice,
+			ErrUnknownChangeKind,
+		)
 	}
 
 	judgment := ItemJudgment{
@@ -156,9 +166,16 @@ func judgeChange(change Change, answers map[string]Answer) (ItemJudgment, Change
 	if reversed, ok := answers[changeKindReversedPrefix+change.ID]; ok {
 		reversedKind := ChangeKind(reversed.Choice)
 		if !reversedKind.IsValid() {
-			return ItemJudgment{}, KindInternal, fmt.Errorf("change %s: %q: %w", change.ID, reversed.Choice, ErrUnknownChangeKind)
+			return ItemJudgment{}, KindInternal, fmt.Errorf(
+				"change %s: %q: %w",
+				change.ID,
+				reversed.Choice,
+				ErrUnknownChangeKind,
+			)
 		}
+
 		judgment.ReversedKind = reversedKind
+
 		judgment.Agrees = reversedKind == kind
 		if reversedKind.Rank() > decisive.Rank() {
 			decisive = reversedKind
@@ -176,7 +193,12 @@ func judgeEntry(entry ChangelogEntry, answers map[string]Answer) (ItemJudgment, 
 
 	kind := ChangeKind(answer.Choice)
 	if !kind.IsValid() {
-		return ItemJudgment{}, KindInternal, fmt.Errorf("changelog entry %s: %q: %w", entry.ID, answer.Choice, ErrUnknownChangeKind)
+		return ItemJudgment{}, KindInternal, fmt.Errorf(
+			"changelog entry %s: %q: %w",
+			entry.ID,
+			answer.Choice,
+			ErrUnknownChangeKind,
+		)
 	}
 
 	return ItemJudgment{
@@ -204,19 +226,23 @@ func sortReleaseNotes(notes []ItemJudgment) {
 // counts: the chosen kind, or the higher of the two when the orders disagree.
 func (v *Verdict) absorb(judgment ItemJudgment, decisive ChangeKind) {
 	v.Items = append(v.Items, judgment)
+
 	v.Counts[decisive]++
 	if decisive.Rank() > v.HighestKind.Rank() {
 		v.HighestKind = decisive
 	}
+
 	if decisive.Rank() > 0 {
 		// DecisiveKind is the kind the verdict counts: the chosen one, or the
 		// higher of the two when the option orders disagree.
 		judgment.DecisiveKind = decisive
 		v.ReleaseNotes = append(v.ReleaseNotes, judgment)
 	}
+
 	if judgment.Source == SourceChangelog && decisive == KindInternal {
 		v.InternalChangelog = append(v.InternalChangelog, judgment)
 	}
+
 	if !judgment.Agrees {
 		v.Disputed = append(v.Disputed, judgment)
 	}
@@ -268,6 +294,7 @@ func reviewReasons(v Verdict) []string {
 		if disputed.ReversedKind.Rank() > decisive.Rank() {
 			decisive = disputed.ReversedKind
 		}
+
 		if decisive == v.HighestKind && v.HighestKind != KindInternal {
 			reasons = append(reasons, fmt.Sprintf(
 				"the two option orders disagree on %q (%s vs %s) and it decides the bump",
@@ -294,8 +321,8 @@ func notes(v Verdict) []string {
 	var notes []string
 
 	for _, aspect := range []struct {
-		name   string
-		kind   ChangeKind
+		name        string
+		kind        ChangeKind
 		probability float64
 	}{
 		{"breaking change", KindBreaking, v.Aggregate.Breaks},
@@ -321,11 +348,19 @@ func summarize(v Verdict) string {
 		if total == 0 {
 			return "nothing changed since " + v.CurrentVersion
 		}
+
 		return fmt.Sprintf("none of the %d changes affect users, no release needed", total)
 	}
 
-	return fmt.Sprintf("%d of %d changes affect users: %d breaking, %d new capabilities, %d fixes, %d dependency updates",
-		affecting, total, v.Counts[KindBreaking], v.Counts[KindCapability], v.Counts[KindFix], v.Counts[KindDependency])
+	return fmt.Sprintf(
+		"%d of %d changes affect users: %d breaking, %d new capabilities, %d fixes, %d dependency updates",
+		affecting,
+		total,
+		v.Counts[KindBreaking],
+		v.Counts[KindCapability],
+		v.Counts[KindFix],
+		v.Counts[KindDependency],
+	)
 }
 
 // String renders the verdict as one line for logs and issue titles.
@@ -334,6 +369,7 @@ func (v Verdict) String() string {
 	if v.RecommendedVersion != "" {
 		line += " -> " + v.RecommendedVersion
 	}
+
 	if v.NeedsReview {
 		line += " (needs review: " + strings.Join(v.ReviewReasons, "; ") + ")"
 	}

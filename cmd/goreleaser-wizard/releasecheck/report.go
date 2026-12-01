@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/LarsArtmann/GoReleaser-Wizard/internal/domain/releasecheck"
@@ -14,9 +15,9 @@ const maxPrintedItems = 60
 
 // Report is the JSON shape of one check, for scripts and issue bodies.
 type Report struct {
-	Facts           Facts                      `json:"facts"`
-	Verdict         releasecheck.Verdict       `json:"verdict"`
-	Changes         []releasecheck.ItemJudgment `json:"changes"`
+	Facts            Facts                       `json:"facts"`
+	Verdict          releasecheck.Verdict        `json:"verdict"`
+	Changes          []releasecheck.ItemJudgment `json:"changes"`
 	ChangelogEntries []releasecheck.ItemJudgment `json:"changelog_entries"`
 }
 
@@ -29,11 +30,16 @@ func (r Result) Report() Report {
 	for _, item := range r.Verdict.Items {
 		judged[item.ID] = item
 	}
+
 	for _, change := range r.State.Changes {
 		report.Changes = append(report.Changes, itemFor(judged, change.ID, change.Subject, releasecheck.SourceCommit))
 	}
+
 	for _, entry := range r.State.ChangelogEntries {
-		report.ChangelogEntries = append(report.ChangelogEntries, itemFor(judged, entry.ID, entry.Text, releasecheck.SourceChangelog))
+		report.ChangelogEntries = append(
+			report.ChangelogEntries,
+			itemFor(judged, entry.ID, entry.Text, releasecheck.SourceChangelog),
+		)
 	}
 
 	return report
@@ -65,7 +71,7 @@ func StepOutput(result Result) string {
 		"tag=" + result.Facts.Tag,
 		"bump=" + string(result.Verdict.Bump),
 		"recommended_version=" + result.Verdict.RecommendedVersion,
-		"needs_review=" + fmt.Sprintf("%t", result.Verdict.NeedsReview),
+		"needs_review=" + strconv.FormatBool(result.Verdict.NeedsReview),
 	}
 
 	return strings.Join(lines, "\n") + "\n"
@@ -77,18 +83,29 @@ func RenderText(result Result) string {
 
 	facts := result.Facts
 	builder.WriteString("Release check: " + result.State.Project + "\n")
+
 	if facts.Tag == "" {
 		builder.WriteString("  no release tag yet; " + commitLine(facts) + "\n")
 	} else {
-		sinceLine := fmt.Sprintf("  since %s (%s, %d days ago): %s", facts.Tag, facts.TagDate, facts.DaysSinceTag, commitLine(facts))
+		sinceLine := fmt.Sprintf(
+			"  since %s (%s, %d days ago): %s",
+			facts.Tag,
+			facts.TagDate,
+			facts.DaysSinceTag,
+			commitLine(facts),
+		)
 		builder.WriteString(sinceLine + "\n")
 	}
+
 	if facts.ChangelogSource != "" {
-		builder.WriteString("  changelog: " + facts.ChangelogSource + ", " + fmt.Sprintf("%d entries", facts.ListedEntries) + "\n")
+		builder.WriteString(
+			"  changelog: " + facts.ChangelogSource + ", " + fmt.Sprintf("%d entries", facts.ListedEntries) + "\n",
+		)
 	}
 
 	if !result.Asked {
 		builder.WriteString("\nNo verdict: " + offlineReason(result) + "\n")
+
 		return builder.String()
 	}
 
@@ -98,36 +115,50 @@ func RenderText(result Result) string {
 
 	if len(verdict.ReleaseNotes) > 0 {
 		builder.WriteString("\nChanges that make the release:\n")
+
 		for _, item := range firstN(verdict.ReleaseNotes, maxPrintedItems) {
 			builder.WriteString("  [" + string(item.DecisiveKind) + "] " + item.Text + "\n")
 		}
 	}
+
 	if len(verdict.InternalChangelog) > 0 {
 		builder.WriteString("\nChangelog entries that are not user-facing (review the release notes):\n")
+
 		for _, item := range firstN(verdict.InternalChangelog, maxPrintedItems) {
 			builder.WriteString("  [" + item.Section + "] " + item.Text + "\n")
 		}
 	}
+
 	if verdict.NeedsReview {
 		builder.WriteString("\nNeeds review:\n")
+
 		for _, reason := range verdict.ReviewReasons {
 			builder.WriteString("  - " + reason + "\n")
 		}
 	}
+
 	if len(verdict.Notes) > 0 {
 		builder.WriteString("\nNotes:\n")
+
 		for _, note := range verdict.Notes {
 			builder.WriteString("  - " + note + "\n")
 		}
 	}
 
 	aggregate := verdict.Aggregate
-	builder.WriteString(fmt.Sprintf(
+	fmt.Fprintf(
+		&builder,
 		"\nChange set as a whole (probabilities): breaking %.2f, new capability %.2f, defect fix %.2f, user-visible %.2f, dependency update %.2f, unfinished %.2f\n",
-		aggregate.Breaks, aggregate.Capability, aggregate.Defect, aggregate.UserVisible, aggregate.Dependency, aggregate.Unfinished,
-	))
+		aggregate.Breaks,
+		aggregate.Capability,
+		aggregate.Defect,
+		aggregate.UserVisible,
+		aggregate.Dependency,
+		aggregate.Unfinished,
+	)
+
 	if verdict.Model != "" {
-		builder.WriteString(fmt.Sprintf("Model %s, %d input tokens\n", verdict.Model, verdict.InputTokens))
+		fmt.Fprintf(&builder, "Model %s, %d input tokens\n", verdict.Model, verdict.InputTokens)
 	}
 
 	return builder.String()
@@ -138,6 +169,7 @@ func commitLine(facts Facts) string {
 	if facts.NoiseCommits > 0 {
 		line += fmt.Sprintf(", %d auto-commit noise", facts.NoiseCommits)
 	}
+
 	if facts.TruncatedChanges {
 		line += fmt.Sprintf(", the %d most recent listed", facts.ListedChanges)
 	}
@@ -159,6 +191,7 @@ func verdictLine(verdict releasecheck.Verdict) string {
 	if verdict.RecommendedVersion != "" {
 		line += " -> " + verdict.RecommendedVersion
 	}
+
 	if verdict.NeedsReview {
 		line += " (needs review)"
 	}

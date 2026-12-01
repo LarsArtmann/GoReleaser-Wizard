@@ -42,27 +42,27 @@
 
 ## a) FULLY DONE
 
-| # | What | Evidence | Scope |
-| --- | --- | --- | --- |
-| 1 | Fleet inventory and visibility measured | `fleet-inventory.tsv`, `gh-visibility.tsv`; numbers in the scope line | read-only |
-| 2 | Prior art located: Forgejo runner (`runs-on: native`), release shadow, canonical repo list, BuildFlow's existing GitHub `tag-readiness.yml` and `auto-tag.yml`, the fleet's earlier Jev work (paperless bench 2026-10-27, CV `decisionmodel` module) | files and docs listed in the scope line | read-only |
-| 3 | Throwaway probe harness: state builder, five question variants, scoring against labels | `~/.cache/goreleaser-leverage/probe/{main,questions,score}.go`, `truth.json`, `out/*/response.json` | not in any repo |
-| 4 | Two live probe rounds scored (numbers below) | 26 saved payloads, 166,325 input tokens | public repos only |
-| 5 | `internal/domain/releasecheck`: change kinds, bumps, semver, all question wording in one file, the truth table | `go test` ok, `go vet` clean; daemon commits `6d74789`, `2b1eab3` | unformatted, not linted |
-| 6 | `internal/typesafe`: client with a pinned model, deterministic payloads, errors that name cause and way out; `ErrTypeSafeAPIError` added to the domain codes | `go test ./internal/typesafe/` ok (9 tests incl. status table and determinism); daemon commits `3f39a03`, `8d203a1`, `2be8cff` | unformatted, no arch-lint component yet |
-| 7 | Throwaway debug test removed after it had already been committed | trashed; daemon commit `af70673` carries the deletion | cleanup |
+| # | What                                                                                                                                                                                                                                                 | Evidence                                                                                                                       | Scope                                   |
+| - | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| 1 | Fleet inventory and visibility measured                                                                                                                                                                                                              | `fleet-inventory.tsv`, `gh-visibility.tsv`; numbers in the scope line                                                          | read-only                               |
+| 2 | Prior art located: Forgejo runner (`runs-on: native`), release shadow, canonical repo list, BuildFlow's existing GitHub `tag-readiness.yml` and `auto-tag.yml`, the fleet's earlier Jev work (paperless bench 2026-10-27, CV `decisionmodel` module) | files and docs listed in the scope line                                                                                        | read-only                               |
+| 3 | Throwaway probe harness: state builder, five question variants, scoring against labels                                                                                                                                                               | `~/.cache/goreleaser-leverage/probe/{main,questions,score}.go`, `truth.json`, `out/*/response.json`                            | not in any repo                         |
+| 4 | Two live probe rounds scored (numbers below)                                                                                                                                                                                                         | 26 saved payloads, 166,325 input tokens                                                                                        | public repos only                       |
+| 5 | `internal/domain/releasecheck`: change kinds, bumps, semver, all question wording in one file, the truth table                                                                                                                                       | `go test` ok, `go vet` clean; daemon commits `6d74789`, `2b1eab3`                                                              | unformatted, not linted                 |
+| 6 | `internal/typesafe`: client with a pinned model, deterministic payloads, errors that name cause and way out; `ErrTypeSafeAPIError` added to the domain codes                                                                                         | `go test ./internal/typesafe/` ok (9 tests incl. status table and determinism); daemon commits `3f39a03`, `8d203a1`, `2be8cff` | unformatted, no arch-lint component yet |
+| 7 | Throwaway debug test removed after it had already been committed                                                                                                                                                                                     | trashed; daemon commit `af70673` carries the deletion                                                                          | cleanup                                 |
 
 Caveat on 5 and 6: "done" means the packages pass their own tests. They are unformatted, unlinted, unreachable from the CLI, and on public master only through heuristic daemon commits.
 
 ## b) PARTIALLY DONE
 
-| # | What works now | What remains open | Blocker | Effort |
-| --- | --- | --- | --- | --- |
-| 1 | Collector (`cmd/goreleaser-wizard/releasecheck/collect.go`): tag choice, commit counts, noise filter, areas and size, README line, changelog bullets. Compiles. | 5 tests red: 1 real bug (`versionHeaderPattern` matches `unreleased` case-sensitively, so `## [Unreleased]` is never read) and 3 wrong fixtures (tag list not in git's sort order; expected source header; size boundary 8 vs 9). | none; owner ordered wait | S |
-| 2 | `run.go` (collect, ask, decide) and `report.go` (text, JSON, step output) are written and compile. | No tests at all for either; nothing calls them. | none | M |
-| 3 | Context design validated in the probe for commits; changelog bullets implemented as items. | Bullet classification never run against the live API (round 3). | none | M |
-| 4 | "Leverage" answer: gap list measured. | Ranked adoption table not written; `validate` not run over the 41 existing configs; no scratch `generate` for the 18 gap repos; nothing applied. | none | L |
-| 5 | Decision design (truth table) written and unit-tested against synthetic answers. | Not exercised on real data with the production code path. | needs 1 to 3 | M |
+| # | What works now                                                                                                                                                  | What remains open                                                                                                                                                                                                                 | Blocker                  | Effort |
+| - | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------ |
+| 1 | Collector (`cmd/goreleaser-wizard/releasecheck/collect.go`): tag choice, commit counts, noise filter, areas and size, README line, changelog bullets. Compiles. | 5 tests red: 1 real bug (`versionHeaderPattern` matches `unreleased` case-sensitively, so `## [Unreleased]` is never read) and 3 wrong fixtures (tag list not in git's sort order; expected source header; size boundary 8 vs 9). | none; owner ordered wait | S      |
+| 2 | `run.go` (collect, ask, decide) and `report.go` (text, JSON, step output) are written and compile.                                                              | No tests at all for either; nothing calls them.                                                                                                                                                                                   | none                     | M      |
+| 3 | Context design validated in the probe for commits; changelog bullets implemented as items.                                                                      | Bullet classification never run against the live API (round 3).                                                                                                                                                                   | none                     | M      |
+| 4 | "Leverage" answer: gap list measured.                                                                                                                           | Ranked adoption table not written; `validate` not run over the 41 existing configs; no scratch `generate` for the 18 gap repos; nothing applied.                                                                                  | none                     | L      |
+| 5 | Decision design (truth table) written and unit-tested against synthetic answers.                                                                                | Not exercised on real data with the production code path.                                                                                                                                                                         | needs 1 to 3             | M      |
 
 ## c) NOT STARTED
 
@@ -107,13 +107,13 @@ Caveat on 5 and 6: "done" means the packages pass their own tests. They are unfo
 
 Round 2, 13 public repos, 114 labelled changes, one request per repo:
 
-| Judge | Per change right | Per change wrong | Repos with the right bump |
-| --- | --- | --- | --- |
-| Five-option Choice per change (forward order) | 106 (93%) | 8 | 11 of 13 |
-| Same, second order | 106 (93%) | 8 | 11 of 13 |
-| Keyword matcher on the subject | 93 (82%) | 21 | 11 of 13 |
-| Aggregate yes/no questions | n/a | n/a | 9 of 13 |
-| Literal "Is it time for a new MAJOR/MINOR/PATCH version?" with criteria | n/a | n/a | 8 of 13 |
+| Judge                                                                   | Per change right | Per change wrong | Repos with the right bump |
+| ----------------------------------------------------------------------- | ---------------- | ---------------- | ------------------------- |
+| Five-option Choice per change (forward order)                           | 106 (93%)        | 8                | 11 of 13                  |
+| Same, second order                                                      | 106 (93%)        | 8                | 11 of 13                  |
+| Keyword matcher on the subject                                          | 93 (82%)         | 21               | 11 of 13                  |
+| Aggregate yes/no questions                                              | n/a              | n/a              | 9 of 13                   |
+| Literal "Is it time for a new MAJOR/MINOR/PATCH version?" with criteria | n/a              | n/a              | 8 of 13                   |
 
 - The two repo-level misses of the per-change route are build-only commits: a `flake.nix` vendorHash fix (judged internal) and a CI action bump (judged a dependency update).
 - 5 of the 8 per-change misses sit on the new `dependency_or_toolchain_update` option: it absorbed `go.sum` hygiene, a "release version" commit, a CI gate on a patched Go, a pinned generator and a setup-action bump.
@@ -147,53 +147,53 @@ Process:
 
 Ranked by impact. Not harvested into `TODO_LIST.md` at authoring time because the owner ordered wait after the report; harvest is item 1.
 
-| # | Task | Impact | Effort | Category |
-| --- | --- | --- | --- | --- |
-| 1 | Harvest this list into `TODO_LIST.md` (and ROADMAP for the long items). | High | S | Documentation |
-| 2 | Fix the collector: `(?i:unreleased)` in `versionHeaderPattern`; correct the three fixtures; package green. | Critical | S | Bug |
-| 3 | Remove the leftover `MarshalState` and unused import in `releasecheck.go`; let `reviewReasons` use `DecisiveKind`. | Medium | S | Cleanup |
-| 4 | Tests for `run.go`: fake server end to end, payload shape, API failure surfaces as error, offline, nothing to ask. | Critical | M | Quality |
-| 5 | Tests for `report.go`: text, JSON, step output. | High | S | Quality |
-| 6 | BuildFlow format and lint on the new packages; all files gofmt-clean; `go test ./...` green; record the result. | Critical | S | Quality |
-| 7 | Add a `typesafe` component to `.go-arch-lint.yml`; run arch-lint. | High | S | Quality |
-| 8 | Land one properly messaged commit on top (history is pushed, no rewrite); confirm upstream matches. | Critical | S | Cleanup |
-| 9 | CLI command `release-check` with `--repo`, `--since`, `--json`, `--step-output`, `--dump-request`, `--offline`, `--max-changes`, `--model`, `--timeout`; exit 0 or 1; wired in `main.go`. | Critical | M | Feature |
-| 10 | Trash or keep `~/.cache/goreleaser-leverage/run-probe.sh` (holds the decrypt recipe); owner's call. | Medium | S | Cleanup |
-| 11 | Probe round 3 with the production code: changelog bullets classified, dependency option removed; re-score on the 13 repos plus 5 held-out repos. | High | M | Feature |
-| 12 | Code-side classifier for build and dependency-only commits by file path. | High | M | Feature |
-| 13 | Positive set for "unfinished work" (synthetic states and real mid-migration repos); validate both questions. | Medium | M | Quality |
-| 14 | Code-exact API diff tag to HEAD (`apidiff` or a `go doc` diff) as a breaking signal. | High | L | Feature |
-| 15 | `ReleaseReadinessTemplate` for the Forgejo family: schedule plus `workflow_dispatch`, `runs-on: native`, nix-pinned wizard install, `[[ ]]` delimiters. | High | M | Feature |
-| 16 | GitHub-family variant: `actions/setup-go` and `go install` at a pinned tag. | Medium | M | Feature |
-| 17 | Generator wiring, `WizardNixPin`, goldens for the new workflow, tamper-proof pin test. | High | M | Feature |
-| 18 | `actionlint` over the generated workflows with the generated `.forgejo/actionlint.yaml`. | High | S | Quality |
-| 19 | "Release readiness" issue step: find or create one issue per repo, replace its body with the verdict. | Medium | M | Feature |
-| 20 | Dogfood: `.github/workflows/release-readiness.yml` in the wizard repo building from the checkout; run the same steps locally first. | High | M | Feature |
-| 21 | Spend cap per run in the client; refuse above the cap. | Medium | S | Feature |
-| 22 | Persist request payloads as workflow artifacts. | Medium | S | Feature |
-| 23 | `--fail-on review` exit code if CI should gate on the verdict. | Low | S | Feature |
-| 24 | Honor `Retry-After` with one bounded retry. | Low | S | Feature |
-| 25 | Decide `MaxChanges` and `MaxEntries` against token counts on the largest repos (one has 326 commits since its tag). | Medium | S | Feature |
-| 26 | Multi-tag repos (`charts/echarts/vX`, `otel/vX`): confirm `newestTag` picks the intended series; add a prefix filter if not. | Medium | S | Bug |
-| 27 | Provision `TYPESAFE_API_KEY` as a Forgejo user-level secret (owner step); document it in SystemNix `docs/services/forgejo.md` and the secrets table. | Critical for go-live | S | Documentation |
-| 28 | Write the egress rule for private repos into the workflow (opt-in by secret or variable). | High | S | Documentation |
-| 29 | Pilot on one public Forgejo-native repo with a tag history (binary-checker v0.1.1, io-surface v0.7.0 or google-domain-detector v0.1.0), once the owner picks. | High | M | Feature |
-| 30 | Verify from Forgejo source or docs that Actions do not run on pull mirrors. | Medium | S | Research |
-| 31 | Verify `nix build` of the wizard at the pinned rev works on the runner before shipping the template. | High | S | Quality |
-| 32 | Fleet audit with the wizard binary: `validate` over the 41 GoReleaser configs; table of deprecated keys and invalid files. | High | M | Quality |
-| 33 | Scratch `generate --ci-provider forgejo` for the 18 gap repos in throwaway copies; `goreleaser check` and actionlint each. | High | L | Feature |
-| 34 | Ranked adoption table from 32 and 33: which repos the wizard stamps next and why. | High | S | Documentation |
-| 35 | Apply the wizard to the clear-cut targets from the owner-approved list. | High | L | Feature |
-| 36 | Fleet-wide `release-check` run: who is due for which bump; publish the table. | High | M | Feature |
-| 37 | Cut wizard v0.4.0: CHANGELOG section, bump `WizardNixPin` to the released rev (closes TODO item M28). | High | M | Release |
-| 38 | Docs: README section for `release-check` and the workflow, FEATURES.md, CHANGELOG, DOMAIN_LANGUAGE.md terms (change kind, verdict, judgment versus decision), ROADMAP theme 2. | High | M | Documentation |
-| 39 | AGENTS.md gotchas: `encoding/json/v2` map order, TypeSafe client contract, shared-tree red-state lesson. | Medium | S | Documentation |
-| 40 | Point the `go-release` skill's Phase 0 and 1 at `release-check` once released (skills repo). | Medium | S | Documentation |
-| 41 | Document the seam with BuildFlow's `tag-readiness`: BuildFlow answers "can it build", release-check answers "should it ship". | Medium | S | Documentation |
-| 42 | Investigate the wizard's red CI at 09:53 UTC (dependabot bump of lipgloss, go-branded-id, pflag). | Medium | M | Bug |
-| 43 | `internal/validation` template-escaper test failures at `af70673`: confirm the owning session has it. | Medium | S | Bug |
-| 44 | SystemNix `negative-tests.yml` failure (run 46591754195): classify against the known-red list. | Low | M | Bug |
-| 45 | Re-run the probe before bumping `DefaultModel` to the next Jev release. | Low | S | Quality |
+| #  | Task                                                                                                                                                                                      | Impact               | Effort | Category      |
+| -- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------ | ------------- |
+| 1  | Harvest this list into `TODO_LIST.md` (and ROADMAP for the long items).                                                                                                                   | High                 | S      | Documentation |
+| 2  | Fix the collector: `(?i:unreleased)` in `versionHeaderPattern`; correct the three fixtures; package green.                                                                                | Critical             | S      | Bug           |
+| 3  | Remove the leftover `MarshalState` and unused import in `releasecheck.go`; let `reviewReasons` use `DecisiveKind`.                                                                        | Medium               | S      | Cleanup       |
+| 4  | Tests for `run.go`: fake server end to end, payload shape, API failure surfaces as error, offline, nothing to ask.                                                                        | Critical             | M      | Quality       |
+| 5  | Tests for `report.go`: text, JSON, step output.                                                                                                                                           | High                 | S      | Quality       |
+| 6  | BuildFlow format and lint on the new packages; all files gofmt-clean; `go test ./...` green; record the result.                                                                           | Critical             | S      | Quality       |
+| 7  | Add a `typesafe` component to `.go-arch-lint.yml`; run arch-lint.                                                                                                                         | High                 | S      | Quality       |
+| 8  | Land one properly messaged commit on top (history is pushed, no rewrite); confirm upstream matches.                                                                                       | Critical             | S      | Cleanup       |
+| 9  | CLI command `release-check` with `--repo`, `--since`, `--json`, `--step-output`, `--dump-request`, `--offline`, `--max-changes`, `--model`, `--timeout`; exit 0 or 1; wired in `main.go`. | Critical             | M      | Feature       |
+| 10 | Trash or keep `~/.cache/goreleaser-leverage/run-probe.sh` (holds the decrypt recipe); owner's call.                                                                                       | Medium               | S      | Cleanup       |
+| 11 | Probe round 3 with the production code: changelog bullets classified, dependency option removed; re-score on the 13 repos plus 5 held-out repos.                                          | High                 | M      | Feature       |
+| 12 | Code-side classifier for build and dependency-only commits by file path.                                                                                                                  | High                 | M      | Feature       |
+| 13 | Positive set for "unfinished work" (synthetic states and real mid-migration repos); validate both questions.                                                                              | Medium               | M      | Quality       |
+| 14 | Code-exact API diff tag to HEAD (`apidiff` or a `go doc` diff) as a breaking signal.                                                                                                      | High                 | L      | Feature       |
+| 15 | `ReleaseReadinessTemplate` for the Forgejo family: schedule plus `workflow_dispatch`, `runs-on: native`, nix-pinned wizard install, `[[ ]]` delimiters.                                   | High                 | M      | Feature       |
+| 16 | GitHub-family variant: `actions/setup-go` and `go install` at a pinned tag.                                                                                                               | Medium               | M      | Feature       |
+| 17 | Generator wiring, `WizardNixPin`, goldens for the new workflow, tamper-proof pin test.                                                                                                    | High                 | M      | Feature       |
+| 18 | `actionlint` over the generated workflows with the generated `.forgejo/actionlint.yaml`.                                                                                                  | High                 | S      | Quality       |
+| 19 | "Release readiness" issue step: find or create one issue per repo, replace its body with the verdict.                                                                                     | Medium               | M      | Feature       |
+| 20 | Dogfood: `.github/workflows/release-readiness.yml` in the wizard repo building from the checkout; run the same steps locally first.                                                       | High                 | M      | Feature       |
+| 21 | Spend cap per run in the client; refuse above the cap.                                                                                                                                    | Medium               | S      | Feature       |
+| 22 | Persist request payloads as workflow artifacts.                                                                                                                                           | Medium               | S      | Feature       |
+| 23 | `--fail-on review` exit code if CI should gate on the verdict.                                                                                                                            | Low                  | S      | Feature       |
+| 24 | Honor `Retry-After` with one bounded retry.                                                                                                                                               | Low                  | S      | Feature       |
+| 25 | Decide `MaxChanges` and `MaxEntries` against token counts on the largest repos (one has 326 commits since its tag).                                                                       | Medium               | S      | Feature       |
+| 26 | Multi-tag repos (`charts/echarts/vX`, `otel/vX`): confirm `newestTag` picks the intended series; add a prefix filter if not.                                                              | Medium               | S      | Bug           |
+| 27 | Provision `TYPESAFE_API_KEY` as a Forgejo user-level secret (owner step); document it in SystemNix `docs/services/forgejo.md` and the secrets table.                                      | Critical for go-live | S      | Documentation |
+| 28 | Write the egress rule for private repos into the workflow (opt-in by secret or variable).                                                                                                 | High                 | S      | Documentation |
+| 29 | Pilot on one public Forgejo-native repo with a tag history (binary-checker v0.1.1, io-surface v0.7.0 or google-domain-detector v0.1.0), once the owner picks.                             | High                 | M      | Feature       |
+| 30 | Verify from Forgejo source or docs that Actions do not run on pull mirrors.                                                                                                               | Medium               | S      | Research      |
+| 31 | Verify `nix build` of the wizard at the pinned rev works on the runner before shipping the template.                                                                                      | High                 | S      | Quality       |
+| 32 | Fleet audit with the wizard binary: `validate` over the 41 GoReleaser configs; table of deprecated keys and invalid files.                                                                | High                 | M      | Quality       |
+| 33 | Scratch `generate --ci-provider forgejo` for the 18 gap repos in throwaway copies; `goreleaser check` and actionlint each.                                                                | High                 | L      | Feature       |
+| 34 | Ranked adoption table from 32 and 33: which repos the wizard stamps next and why.                                                                                                         | High                 | S      | Documentation |
+| 35 | Apply the wizard to the clear-cut targets from the owner-approved list.                                                                                                                   | High                 | L      | Feature       |
+| 36 | Fleet-wide `release-check` run: who is due for which bump; publish the table.                                                                                                             | High                 | M      | Feature       |
+| 37 | Cut wizard v0.4.0: CHANGELOG section, bump `WizardNixPin` to the released rev (closes TODO item M28).                                                                                     | High                 | M      | Release       |
+| 38 | Docs: README section for `release-check` and the workflow, FEATURES.md, CHANGELOG, DOMAIN_LANGUAGE.md terms (change kind, verdict, judgment versus decision), ROADMAP theme 2.            | High                 | M      | Documentation |
+| 39 | AGENTS.md gotchas: `encoding/json/v2` map order, TypeSafe client contract, shared-tree red-state lesson.                                                                                  | Medium               | S      | Documentation |
+| 40 | Point the `go-release` skill's Phase 0 and 1 at `release-check` once released (skills repo).                                                                                              | Medium               | S      | Documentation |
+| 41 | Document the seam with BuildFlow's `tag-readiness`: BuildFlow answers "can it build", release-check answers "should it ship".                                                             | Medium               | S      | Documentation |
+| 42 | Investigate the wizard's red CI at 09:53 UTC (dependabot bump of lipgloss, go-branded-id, pflag).                                                                                         | Medium               | M      | Bug           |
+| 43 | `internal/validation` template-escaper test failures at `af70673`: confirm the owning session has it.                                                                                     | Medium               | S      | Bug           |
+| 44 | SystemNix `negative-tests.yml` failure (run 46591754195): classify against the known-red list.                                                                                            | Low                  | M      | Bug           |
+| 45 | Re-run the probe before bumping `DefaultModel` to the next Jev release.                                                                                                                   | Low                  | S      | Quality       |
 
 ## g) Questions I can not answer myself
 

@@ -7,8 +7,8 @@ package typesafe
 import (
 	"bytes"
 	"context"
-	"encoding/json/v2"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -58,9 +58,9 @@ func New(apiKey string) *Client {
 // object; its field order follows the struct it is marshaled from, and the
 // question names are sorted, so the same inputs always produce the same bytes.
 type Request[Q any] struct {
-	Model     string          `json:"model"`
-	State     jsontext.Value  `json:"state"`
-	Questions map[string]Q    `json:"questions"`
+	Model     string         `json:"model"`
+	State     jsontext.Value `json:"state"`
+	Questions map[string]Q   `json:"questions"`
 }
 
 // Question is one typed question on the wire: a `choice` among named
@@ -79,9 +79,9 @@ type Usage struct {
 
 // Response carries the answers keyed by question name.
 type Response[A any] struct {
-	Model   string         `json:"model"`
-	Answers map[string]A  `json:"answers"`
-	Usage   Usage          `json:"usage"`
+	Model   string       `json:"model"`
+	Answers map[string]A `json:"answers"`
+	Usage   Usage        `json:"usage"`
 }
 
 // MarshalRequest renders the exact bytes sent to the API. Callers persist them
@@ -94,7 +94,10 @@ func MarshalRequest[Q any](model string, state any, questions map[string]Q) ([]b
 
 	// Deterministic sorts map keys: without it the encoder writes map entries
 	// in random order, and the position of an option can move an answer.
-	payload, err := json.Marshal(Request[Q]{Model: model, State: jsontext.Value(stateRaw), Questions: questions}, json.Deterministic(true))
+	payload, err := json.Marshal(
+		Request[Q]{Model: model, State: jsontext.Value(stateRaw), Questions: questions},
+		json.Deterministic(true),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
@@ -132,6 +135,7 @@ func (c *Client) post(ctx context.Context, payload []byte) ([]byte, error) {
 			domain.ErrTypeSafeAPIError, "Cannot build the TypeSafe request", err.Error(),
 		).WithCause(err)
 	}
+
 	request.Header.Set("Authorization", "Bearer "+c.APIKey)
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
@@ -148,6 +152,7 @@ func (c *Client) post(ctx context.Context, payload []byte) ([]byte, error) {
 				domain.ErrTypeSafeAPIError, "TypeSafe request timed out", ctx.Err().Error(),
 			).WithSuggestion("Raise --timeout or run again when the API answers.").WithCause(ctx.Err())
 		}
+
 		return nil, domain.NewExternalServiceError(
 			domain.ErrTypeSafeAPIError, "Cannot reach TypeSafe", err.Error(),
 		).WithCause(err)
@@ -160,6 +165,7 @@ func (c *Client) post(ctx context.Context, payload []byte) ([]byte, error) {
 			domain.ErrTypeSafeAPIError, "Cannot read the TypeSafe response", err.Error(),
 		).WithCause(err)
 	}
+
 	if result.StatusCode != http.StatusOK {
 		return nil, statusError(result.StatusCode, result.Header.Get("Retry-After"), body)
 	}
@@ -171,6 +177,7 @@ func (c *Client) post(ctx context.Context, payload []byte) ([]byte, error) {
 // the way out.
 func statusError(status int, retryAfter string, body []byte) error {
 	details := truncate(strings.TrimSpace(string(body)), maxErrorBody)
+
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return apiError("rejected the API key", fmt.Sprintf("HTTP %d: %s", status, details),
@@ -180,18 +187,20 @@ func statusError(status int, retryAfter string, body []byte) error {
 		if wait == "" {
 			wait = "a while"
 		}
+
 		return apiError("rate limited the request", fmt.Sprintf("HTTP 429, retry after %s seconds: %s", wait, details),
 			"Run fewer release checks at once or retry later.")
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
 		return apiError("rejected the request", fmt.Sprintf("HTTP %d: %s", status, details),
 			"Check the dumped request payload (--dump-request); the detail field names the invalid value.")
 	case http.StatusNotFound:
-		return apiError("does not know the model or endpoint", fmt.Sprintf("HTTP 404: %s", details),
+		return apiError("does not know the model or endpoint", "HTTP 404: "+details,
 			"Check --model against GET /v1/models and the endpoint URL.")
 	default:
 		if status >= http.StatusInternalServerError {
 			return apiError("is unavailable", fmt.Sprintf("HTTP %d: %s", status, details), "Retry later.")
 		}
+
 		return apiError("answered with an unexpected status", fmt.Sprintf("HTTP %d: %s", status, details), "")
 	}
 }
@@ -201,6 +210,7 @@ func apiError(message, details, suggestion string) *domain.DomainError {
 	if suggestion != "" {
 		return err.WithSuggestion(suggestion)
 	}
+
 	return err
 }
 
@@ -208,5 +218,6 @@ func truncate(text string, max int) string {
 	if len(text) <= max {
 		return text
 	}
+
 	return text[:max] + "…"
 }

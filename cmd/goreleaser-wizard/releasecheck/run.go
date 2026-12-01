@@ -36,9 +36,9 @@ type Options struct {
 
 // Result is everything one check learned.
 type Result struct {
-	State releasecheck.State          `json:"-"`
-	Facts  Facts                     `json:"facts"`
-	Verdict releasecheck.Verdict     `json:"verdict"`
+	State   releasecheck.State   `json:"-"`
+	Facts   Facts                `json:"facts"`
+	Verdict releasecheck.Verdict `json:"verdict"`
 	// Asked is true when the API answered; false when there was nothing to
 	// judge or the check ran offline.
 	Asked bool `json:"asked"`
@@ -70,35 +70,50 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 
 	if len(state.Changes) == 0 && len(state.ChangelogEntries) == 0 {
 		result.Verdict, err = releasecheck.Decide(state, emptyAnswers())
+
 		return result, err
 	}
+
 	if opts.Offline {
 		return result, nil
 	}
 
 	_, questions := releasecheck.Questions(state)
+
 	wire := make(map[string]typesafe.Question, len(questions))
 	for name, question := range questions {
-		wire[name] = typesafe.Question{Type: question.Type, Instructions: question.Instructions, Criteria: question.Criteria}
+		wire[name] = typesafe.Question{
+			Type:         question.Type,
+			Instructions: question.Instructions,
+			Criteria:     question.Criteria,
+		}
 	}
 
 	client := typesafe.New(opts.APIKey)
 	if opts.Model != "" {
 		client.Model = opts.Model
 	}
+
 	if opts.BaseURL != "" {
 		client.BaseURL = opts.BaseURL
 	}
+
 	if opts.Timeout > 0 {
 		client.HTTP.Timeout = opts.Timeout
 	}
+
 	if opts.HTTPClient != nil {
 		client.HTTP = opts.HTTPClient
 	}
 
 	result.Payload, err = typesafe.MarshalRequest(client.Model, state, wire)
 	if err != nil {
-		return Result{}, domain.NewSystemError(domain.ErrConfigGeneration, "Cannot build the TypeSafe request", err.Error(), err)
+		return Result{}, domain.NewSystemError(
+			domain.ErrConfigGeneration,
+			"Cannot build the TypeSafe request",
+			err.Error(),
+			err,
+		)
 	}
 
 	response, err := client.Ask[releasecheck.Answer](ctx, result.Payload)
@@ -112,6 +127,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 			domain.ErrTypeSafeAPIError, "TypeSafe answers do not match the questions", err.Error(),
 		).WithCause(err)
 	}
+
 	result.Verdict.Model = response.Model
 	result.Verdict.InputTokens = response.Usage.InputTokens
 	result.Asked = true

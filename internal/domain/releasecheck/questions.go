@@ -12,13 +12,13 @@ const (
 	changeKindReversedPrefix = "change_kind_reversed_"
 	entryKindPrefix          = "entry_kind_"
 
-	aggregateBreaks     = "aggregate_breaks"
-	aggregateCapability = "aggregate_capability"
-	aggregateDefect     = "aggregate_defect"
+	aggregateBreaks      = "aggregate_breaks"
+	aggregateCapability  = "aggregate_capability"
+	aggregateDefect      = "aggregate_defect"
 	aggregateUserVisible = "aggregate_user_visible"
-	aggregateDependency = "aggregate_dependency"
-	unfinishedMigration = "unfinished_migration"
-	unfinishedPartial   = "unfinished_partial"
+	aggregateDependency  = "aggregate_dependency"
+	unfinishedMigration  = "unfinished_migration"
+	unfinishedPartial    = "unfinished_partial"
 )
 
 const (
@@ -74,6 +74,7 @@ func truncate(text string, max int) string {
 	}
 
 	runes := []rune(text)
+
 	return strings.TrimSpace(string(runes[:max])) + "…"
 }
 
@@ -93,7 +94,13 @@ func Questions(state State) ([]string, map[string]Question) {
 	questions := make(map[string]Question, cap(names))
 
 	forward := kindCriteria{describeBreaking, describeCapability, describeFix, describeDependency, describeInternal}
-	reversed := reversedKindCriteria{describeInternal, describeDependency, describeFix, describeCapability, describeBreaking}
+	reversed := reversedKindCriteria{
+		describeInternal,
+		describeDependency,
+		describeFix,
+		describeCapability,
+		describeBreaking,
+	}
 
 	for _, change := range state.Changes {
 		lead := changeLead(change)
@@ -116,7 +123,10 @@ func Questions(state State) ([]string, map[string]Question) {
 		names = append(names, name)
 		questions[name] = Question{
 			Type: questionTypeChoice,
-			Instructions: "Changelog entry under \"" + entry.Section + "\": \"" + truncate(strings.TrimSpace(entry.Text), maxEntryLength) +
+			Instructions: "Changelog entry under \"" + entry.Section + "\": \"" + truncate(
+				strings.TrimSpace(entry.Text),
+				maxEntryLength,
+			) +
 				"\". What kind of change does this entry describe for the users of " + state.Project + "?",
 			Criteria: forward,
 		}
@@ -128,26 +138,54 @@ func Questions(state State) ([]string, map[string]Question) {
 		if criteria != nil {
 			question.Criteria = *criteria
 		}
+
 		names = append(names, name)
 		questions[name] = question
 	}
-	add(aggregateBreaks, "Do the changes listed in "+list+" break something that worked in the previous release of "+state.Project+"?",
-		&noulCriteria{True: breaksTrue, False: breaksFalse})
-	add(aggregateCapability, "Do the changes listed in "+list+" let users of "+state.Project+" do something they could not do before?", nil)
-	add(aggregateDefect, "Do the changes listed in "+list+" fix behaviour of "+state.Project+" that was wrong or broken?", nil)
-	add(aggregateUserVisible, "Do the changes listed in "+list+" alter what "+state.Project+" does for its users?", &noulCriteria{
-		True:  "A user of the project would notice a difference in behaviour, output or options",
-		False: "Only internal work such as refactoring without behaviour change, documentation, tests, build or CI configuration",
-	})
-	add(aggregateDependency, "Do the changes listed in "+list+" update dependency versions or the required Go version of "+state.Project+"?", nil)
-	add(unfinishedMigration, "Do the changes listed in "+list+" leave "+state.Project+" half-way through a migration or rewrite?", &noulCriteria{
-		True:  "A migration, rename or port is applied to some parts of the project but announced as still pending for others",
-		False: "Every migration, rename or port mentioned in the changes is complete",
-	})
-	add(unfinishedPartial, "Is a change listed in "+list+" described as a first step, a partial implementation or a placeholder?", &noulCriteria{
-		True:  "The wording says the change is partial, temporary, experimental or waiting on a follow-up change",
-		False: "Each listed change reads as a finished change",
-	})
+	add(
+		aggregateBreaks,
+		"Do the changes listed in "+list+" break something that worked in the previous release of "+state.Project+"?",
+		&noulCriteria{True: breaksTrue, False: breaksFalse},
+	)
+	add(
+		aggregateCapability,
+		"Do the changes listed in "+list+" let users of "+state.Project+" do something they could not do before?",
+		nil,
+	)
+	add(
+		aggregateDefect,
+		"Do the changes listed in "+list+" fix behaviour of "+state.Project+" that was wrong or broken?",
+		nil,
+	)
+	add(
+		aggregateUserVisible,
+		"Do the changes listed in "+list+" alter what "+state.Project+" does for its users?",
+		&noulCriteria{
+			True:  "A user of the project would notice a difference in behaviour, output or options",
+			False: "Only internal work such as refactoring without behaviour change, documentation, tests, build or CI configuration",
+		},
+	)
+	add(
+		aggregateDependency,
+		"Do the changes listed in "+list+" update dependency versions or the required Go version of "+state.Project+"?",
+		nil,
+	)
+	add(
+		unfinishedMigration,
+		"Do the changes listed in "+list+" leave "+state.Project+" half-way through a migration or rewrite?",
+		&noulCriteria{
+			True:  "A migration, rename or port is applied to some parts of the project but announced as still pending for others",
+			False: "Every migration, rename or port mentioned in the changes is complete",
+		},
+	)
+	add(
+		unfinishedPartial,
+		"Is a change listed in "+list+" described as a first step, a partial implementation or a placeholder?",
+		&noulCriteria{
+			True:  "The wording says the change is partial, temporary, experimental or waiting on a follow-up change",
+			False: "Each listed change reads as a finished change",
+		},
+	)
 
 	return names, questions
 }

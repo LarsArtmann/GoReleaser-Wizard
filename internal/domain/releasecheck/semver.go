@@ -25,12 +25,14 @@ func ParseVersion(raw string) (Version, error) {
 	}
 
 	match := matches[len(matches)-1]
+
 	version := Version{Pre: match[4]}
 	for index, target := range []*int{&version.Major, &version.Minor, &version.Patch} {
 		value, err := strconv.Atoi(match[index+1])
 		if err != nil {
 			return Version{}, fmt.Errorf("parse %q: %w", raw, err)
 		}
+
 		*target = value
 	}
 
@@ -52,6 +54,7 @@ func (v Version) IsPreRelease() bool {
 func (v Version) Next(bump Bump) Version {
 	next := v
 	next.Pre = ""
+
 	switch bump {
 	case BumpMajor:
 		next.Major++

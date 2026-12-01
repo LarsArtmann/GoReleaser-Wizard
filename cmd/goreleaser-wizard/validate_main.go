@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	yaml "go.yaml.in/yaml/v3"
 )
 
 // validateGoReleaserConfig validates GoReleaser configuration.
@@ -143,8 +145,41 @@ func validateProjectStructure(results *ValidationResults) {
 		return
 	}
 
-	// Check for main.go directory
+	// Check for the main package: the directory GoReleaser builds (builds[].main
+	// in .goreleaser.yaml) when the config names one, cmd/ otherwise.
 	mainPath := "cmd"
+	configured := configuredMainPaths()
+
+	if len(configured) > 0 {
+		for _, path := range configured {
+			exists, err := fileSystemRepo.DirExists(context.Background(), path)
+			if err != nil {
+				results.AddError(NewSystemError(
+					"FILE_READ_FAILED",
+					"Failed to check main directory",
+					"Cannot access "+path,
+					err,
+				).WithContext(path))
+
+				return
+			}
+
+			if !exists {
+				results.FailProject(NewValidationError(
+					"INVALID_PROJECT_STRUCTURE",
+					"Main directory not found",
+					".goreleaser.yaml builds "+path+" but that directory does not exist",
+				).WithContext(path))
+
+				return
+			}
+		}
+
+		results.ProjectValid = true
+
+		return
+	}
+
 	if exists, err := fileSystemRepo.DirExists(context.Background(), mainPath); err != nil {
 		results.AddError(NewSystemError(
 			"FILE_READ_FAILED",
@@ -187,13 +222,14 @@ func validateProjectStructure(results *ValidationResults) {
 		results.FailProject(NewValidationError(
 			"INVALID_PROJECT_STRUCTURE",
 			"Main directory not found",
-			"Create cmd directory with main package",
+			"Create cmd directory with main package, or set builds[].main in .goreleaser.yaml to the package directory",
 		).WithContext(mainPath))
 
 		return
 	}
 
 	results.ProjectValid = true
+
 }
 
 // validateYAML validates YAML file.
@@ -239,4 +275,46 @@ func addValidationError(results *ValidationResults, filePath, title, details str
 	).WithContext(filePath))
 
 	return nil
+}
+
+// goreleaserBuilds is the slice of .goreleaser.yaml the project structure
+// check reads: every build's main package directory.
+type goreleaserBuilds struct {
+	Builds []struct {
+		Main string `yaml:"main"`
+	} `yaml:"builds"`
+}
+
+// configuredMainPaths lists the package directories .goreleaser.yaml builds.
+// A main that is a single file or a package pattern is not a directory and is
+// skipped, so only real directories are checked. Without a config, or with an
+// unparsable one, it returns nothing and the caller falls back to cmd/ (the
+// YAML itself is validated by validateYAML).
+func configuredMainPaths() []string {
+	exists, err := fileSystemRepo.FileExists(context.Background(), goreleaserConfigFilename)
+	if err != nil || !exists {
+		return nil
+	}
+
+	content, err := fileSystemRepo.ReadFile(context.Background(), goreleaserConfigFilename)
+	if err != nil {
+		return nil
+	}
+
+	var config goreleaserBuilds
+	if err := yaml.Unmarshal(content, &config); err != nil {
+		return nil
+	}
+
+	var paths []string
+	for _, build := range config.Builds {
+		path := strings.Trim(build.Main, "./")
+		if path == "" || strings.ContainsAny(path, "*?") || strings.HasSuffix(path, ".go") {
+			continue
+		}
+
+		paths = append(paths, path)
+	}
+
+	return paths
 }

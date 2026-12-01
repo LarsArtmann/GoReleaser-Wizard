@@ -326,7 +326,9 @@ func (jm *JobManager) GetStatistics() map[string]any {
 	defer jm.mu.Unlock()
 
 	var completed, failed, rolledBack int
+
 	var totalDuration time.Duration
+
 	for _, result := range jm.results {
 		totalDuration += result.Duration
 		switch result.Status {

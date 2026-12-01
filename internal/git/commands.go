@@ -321,18 +321,16 @@ func GetGitHubRepo() string {
 // and returns the version with the patch number incremented and "-next" suffix.
 func IncPatchVersion(v string) string {
 	parts := splitVersion(v)
-	v = strings.Join(parts, ".")
 	if len(parts) == 3 {
 		patch := 0
-		if len(parts) > 2 {
-			n, err := fmt.Sscanf(parts[2], "%d", &patch)
-			if err == nil && n == 1 {
-				return fmt.Sprintf("v%s.%s.%d-next", parts[0], parts[1], patch+1)
-			}
+
+		n, err := fmt.Sscanf(parts[2], "%d", &patch)
+		if err == nil && n == 1 {
+			return fmt.Sprintf("v%s.%s.%d-next", parts[0], parts[1], patch+1)
 		}
 	}
 
-	return v + "-next"
+	return strings.Join(parts, ".") + "-next"
 }
 
 // splitVersion splits a version string into its dot-separated components,

@@ -69,12 +69,12 @@ func (jf *JobFactory) dockerfileJobs(config *ProjectConfig, force bool) []Job {
 
 // CreateConfigOnlyJobs creates jobs for config generation only.
 func (jf *JobFactory) CreateConfigOnlyJobs(config *ProjectConfig, force bool) []Job {
-	jobs := []Job{
+	jobs := make([]Job, 0, 4)
+	jobs = append(jobs,
 		NewProjectValidationJob(".", jf.logger),
 		NewGenerationPreflightJob(force, generationTargets(config, false), jf.logger),
 		NewConfigGenerationJob(config, force, jf.logger),
-	}
-
+	)
 	jobs = append(jobs, jf.dockerfileJobs(config, force)...)
 
 	return jobs

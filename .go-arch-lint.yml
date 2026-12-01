@@ -31,6 +31,10 @@ components:
   config:
     in: internal/config/**
 
+  # Infrastructure - TypeSafe (System One) API client
+  typesafe:
+    in: internal/typesafe/**
+
   # Infrastructure - Git Operations
   git:
     in: internal/git/**
@@ -69,6 +73,12 @@ deps:
   config:
     anyVendorDeps: true
     mayDependOn: []
+
+  # TypeSafe client: only the domain errors it wraps
+  typesafe:
+    anyVendorDeps: true
+    mayDependOn:
+      - domain
 
   # Git operations
   git:

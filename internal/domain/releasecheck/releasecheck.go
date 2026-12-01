@@ -153,6 +153,9 @@ func MarshalState(state State) ([]byte, error) {
 	return raw, nil
 }
 
-// ErrUnknownChangeKind is returned when an answer names an option that is not
-// one of the five ChangeKind values.
-var ErrUnknownChangeKind = errors.New("unknown change kind")
+// Errors surfaced by Decide. A missing or unknown answer is a failure of the
+// judgment, never a reading of the change.
+var (
+	ErrMissingAnswer     = errors.New("missing answer")
+	ErrUnknownChangeKind = errors.New("unknown change kind")
+)

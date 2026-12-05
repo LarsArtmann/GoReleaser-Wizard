@@ -58,6 +58,7 @@ func breakingAnswers(body []byte) ([]byte, error) {
 	for name, question := range request.Questions {
 		if question.Type == "choice" {
 			answers[name] = releasecheck.Answer{Type: "choice", Choice: "breaking_change", Confidence: 0.95}
+
 			continue
 		}
 
@@ -88,16 +89,20 @@ func TestRunSendsStateAndQuestionsAndDecides(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		gotMethod = request.Method
 		gotKey = request.Header.Get("Authorization")
+
 		var err error
+
 		gotBody, err = io.ReadAll(request.Body)
 		if err != nil {
 			http.Error(writer, err.Error(), http.StatusBadRequest)
+
 			return
 		}
 
 		raw, err := breakingAnswers(gotBody)
 		if err != nil {
 			http.Error(writer, err.Error(), http.StatusBadRequest)
+
 			return
 		}
 
@@ -157,8 +162,10 @@ func TestRunWithoutChangesSkipsTheAPI(t *testing.T) {
 	t.Parallel()
 
 	calls := 0
+
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		calls++
+
 		writer.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -189,6 +196,7 @@ func TestRunOfflineReportsFactsOnly(t *testing.T) {
 	t.Parallel()
 
 	calls := 0
+
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		calls++
 	}))

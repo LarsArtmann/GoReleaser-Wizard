@@ -17,7 +17,7 @@ buildGoModule (finalAttrs: {
     hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
   };
 
-  vendorHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  vendorHash = "sha256-8okTpo0ilLc6pRHjP1vhqWUBvhAknhEMpQva/YVv9X0=";
 
   # v0.1.0 validation treats missing gpg/cosign as a hard error (upstream
   # later downgraded this to a warning); unit tests probe PATH for them.

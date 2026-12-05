@@ -2,7 +2,7 @@ package releasecheck
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -50,6 +50,7 @@ func (f *fakeForgejo) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 	case http.MethodGet:
 		query := request.URL.Query().Get("q")
 		found := []issueWithBody{}
+
 		for _, issue := range f.issues {
 			if issue.State == "open" && strings.Contains(issue.Title, query) {
 				found = append(found, issue)
@@ -59,18 +60,20 @@ func (f *fakeForgejo) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 		writeJSON(writer, found)
 	case http.MethodPost:
 		var payload map[string]string
-		_ = json.NewDecoder(request.Body).Decode(&payload)
+
+		_ = json.UnmarshalRead(request.Body, &payload)
 
 		f.next++
 		issue := issueWithBody{
-			ForgejoIssue: ForgejoIssue{Index: f.next, Title: payload["title"], State: "open"},
-			Body:         payload["body"],
+			Index: f.next, Title: payload["title"], State: "open",
+			Body: payload["body"],
 		}
 		f.issues = append(f.issues, issue)
 		writeJSON(writer, issue)
 	case http.MethodPatch:
 		var payload map[string]string
-		_ = json.NewDecoder(request.Body).Decode(&payload)
+
+		_ = json.UnmarshalRead(request.Body, &payload)
 
 		for index, issue := range f.issues {
 			if "/api/v1/repos/lars/demo/issues/"+itoa(issue.Index) == request.URL.Path {
@@ -105,6 +108,7 @@ func TestEnsureIssueOpensRefreshesAndCloses(t *testing.T) {
 	t.Parallel()
 
 	tracker := &fakeForgejo{}
+
 	server := httptest.NewServer(tracker)
 	defer server.Close()
 
@@ -139,6 +143,7 @@ func TestEnsureIssueOpensRefreshesAndCloses(t *testing.T) {
 	}
 
 	before := len(tracker.requests)
+
 	closed, err := EnsureIssue(ctx, server.Client(), config, dueResult(releasecheck.BumpNone), "")
 	if err != nil {
 		t.Fatalf("close: %v", err)
@@ -157,6 +162,7 @@ func TestEnsureIssueWithNothingDueAndNoIssueDoesNothing(t *testing.T) {
 	t.Parallel()
 
 	tracker := &fakeForgejo{}
+
 	server := httptest.NewServer(tracker)
 	defer server.Close()
 
@@ -178,6 +184,7 @@ func TestEnsureIssueSurfacesTrackerFailures(t *testing.T) {
 	t.Parallel()
 
 	tracker := &fakeForgejo{status: http.StatusForbidden}
+
 	server := httptest.NewServer(tracker)
 	defer server.Close()
 
@@ -202,6 +209,7 @@ func TestIssueBodyLeadsWithTheRecommendation(t *testing.T) {
 	t.Parallel()
 
 	tracker := &fakeForgejo{}
+
 	server := httptest.NewServer(tracker)
 	defer server.Close()
 
@@ -247,7 +255,7 @@ func TestResolveForgejoIssueConfig(t *testing.T) {
 }
 
 func writeJSON(writer http.ResponseWriter, value any) {
-	if err := json.NewEncoder(writer).Encode(value); err != nil {
+	if err := json.MarshalWrite(writer, value); err != nil {
 		http.Error(writer, err.Error(), http.StatusInternalServerError)
 	}
 }

@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import audit_reports as ar  # noqa: E402
+import audit_reports as ar
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_LIBS_ROOT = Path.home() / "projects"
@@ -56,12 +56,16 @@ CONTEXT_PREFIXES = [
 ]
 EXTENSIONS = "go|mod|md|nix|yml|yaml|json|toml|sh|py|templ|html|css|js|ts|txt"
 CITE = re.compile(
-    r"(?<![\w/.-])([A-Za-z0-9_.][A-Za-z0-9_./-]*\.(?:" + EXTENSIONS + r")):(\d+)(?:-(\d+))?"
+    r"(?<![\w/.-])([A-Za-z0-9_.][A-Za-z0-9_./-]*\.(?:"
+    + EXTENSIONS
+    + r")):(\d+)(?:-(\d+))?"
 )
 CONT_RUN = re.compile(r"(?:,\s*:\d+(?:-\d+)?)+")
 CONT_ITEM = re.compile(r":(\d+)(?:-(\d+))?")
 # Lines of a living doc that talk about the audit (only those carry audit cites).
-AUDIT_LINE_RE = re.compile(r"audit|docs/review/libs|citation-sweep|larsartmann/", re.IGNORECASE)
+AUDIT_LINE_RE = re.compile(
+    r"audit|docs/review/libs|citation-sweep|larsartmann/", re.IGNORECASE
+)
 
 OK, WARN, FAIL, SKIP = "OK  ", "WARN", "FAIL", "SKIP"
 
@@ -73,7 +77,11 @@ class Citation:
     end: int
 
     def __str__(self) -> str:
-        return f"{self.rel}:{self.start}" if self.start == self.end else f"{self.rel}:{self.start}-{self.end}"
+        return (
+            f"{self.rel}:{self.start}"
+            if self.start == self.end
+            else f"{self.rel}:{self.start}-{self.end}"
+        )
 
 
 @dataclass(frozen=True)
@@ -150,7 +158,9 @@ class Source:
         try:
             path = self.root / rel
             if path.is_file():
-                return len(path.read_text(encoding="utf-8", errors="replace").splitlines()), False
+                return len(
+                    path.read_text(encoding="utf-8", errors="replace").splitlines()
+                ), False
         except OSError:
             pass
         return None, False
@@ -182,7 +192,11 @@ class Resolver:
         return self.stamps[lib].lib_sha if lib in self.stamps else None
 
     def resolve(
-        self, cite: Citation, report: str | None, consumer_sha: str | None, lib_sha: str | None
+        self,
+        cite: Citation,
+        report: str | None,
+        consumer_sha: str | None,
+        lib_sha: str | None,
     ) -> tuple[Target | None, list[str], str | None]:
         """(target, notes, missing-library). A missing library wins over a target."""
 
@@ -192,7 +206,13 @@ class Resolver:
         if sep and first in self.report_libs:
             if not self.lib_available(first):
                 return None, notes, first
-            return Target(self.libs_root / first, rest, self.lib_sha(first), f"lib:{first}"), notes, None
+            return (
+                Target(
+                    self.libs_root / first, rest, self.lib_sha(first), f"lib:{first}"
+                ),
+                notes,
+                None,
+            )
         consumer = self.source(self.repo)
         in_repo = consumer.line_count(rel, consumer_sha)[0] is not None
         own: Target | None = None
@@ -201,7 +221,10 @@ class Resolver:
                 if self.allow_missing_libs:
                     return None, notes, report
                 return None, notes, report
-            if self.source(self.libs_root / report).line_count(rel, lib_sha)[0] is not None:
+            if (
+                self.source(self.libs_root / report).line_count(rel, lib_sha)[0]
+                is not None
+            ):
                 own = Target(self.libs_root / report, rel, lib_sha, f"own-lib:{report}")
         if in_repo:
             if own is not None:
@@ -265,7 +288,9 @@ class Sweep:
             stamps[lib] = stamp
             for problem in problems:
                 if "no `Consumer`" in problem or "no `Local checkout`" in problem:
-                    result.lines.append(f"WARN {lib}.md: {problem} — cites fall back to the working tree")
+                    result.lines.append(
+                        f"WARN {lib}.md: {problem} — cites fall back to the working tree"
+                    )
         missing_root = not self.libs_root.is_dir()
         allow_missing = self.allow_missing_libs or missing_root
         if missing_root or any(not (self.libs_root / lib).is_dir() for lib in libs):
@@ -277,7 +302,15 @@ class Sweep:
         resolver = Resolver(self.repo, self.libs_root, libs, stamps, allow_missing)
         for lib in libs:
             for cite in extract_citations(ar.load_report(self.reports_dir, lib)):
-                self._check(resolver, result, cite, f"{lib}.md", lib, stamps[lib].consumer_sha, stamps[lib].lib_sha)
+                self._check(
+                    resolver,
+                    result,
+                    cite,
+                    f"{lib}.md",
+                    lib,
+                    stamps[lib].consumer_sha,
+                    stamps[lib].lib_sha,
+                )
         for doc in self.docs:
             self._sweep_doc(resolver, result, Path(doc), libs, stamps)
         return result
@@ -295,7 +328,9 @@ class Sweep:
             result.failures += 1
             result.lines.append(f"FAIL --docs: {doc} is not a file")
             return
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for number, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
             line = re.sub(r"<[^>]+>", "", line)
             if not self.docs_all and not AUDIT_LINE_RE.search(line):
                 continue
@@ -312,13 +347,20 @@ class Sweep:
         consumer_sha: str | None,
         lib_sha: str | None,
     ) -> None:
-        target, notes, missing_lib = resolver.resolve(cite, report, consumer_sha, lib_sha)
+        target, notes, missing_lib = resolver.resolve(
+            cite, report, consumer_sha, lib_sha
+        )
         if missing_lib is not None:
             checkout = resolver.libs_root / missing_lib
             result.note(SKIP, where, str(cite), f"library checkout absent: {checkout}")
             return
         if target is None:
-            result.note(FAIL, where, str(cite), "unresolved (not consumer, not own library, no context prefix)")
+            result.note(
+                FAIL,
+                where,
+                str(cite),
+                "unresolved (not consumer, not own library, no context prefix)",
+            )
             return
         for note in notes:
             result.lines.append(f"WARN {where}: {cite} {note}")
@@ -347,33 +389,65 @@ def self_test() -> int:
         reports = base / "reports"
 
         def git(root: Path, *args: str) -> None:
-            subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    *args,
+                ],
+                check=True,
+                capture_output=True,
+            )
 
         def write(path: Path, lines: int) -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("".join(f"line {index}\n" for index in range(1, lines + 1)), encoding="utf-8")
+            path.write_text(
+                "".join(f"line {index}\n" for index in range(1, lines + 1)),
+                encoding="utf-8",
+            )
 
         for root in (consumer, libx):
             root.mkdir(parents=True)
-            subprocess.run(["git", "-C", str(root), "-c", "init.defaultBranch=test", "init", "-q"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "-c", "init.defaultBranch=test", "init", "-q"],
+                check=True,
+                capture_output=True,
+            )
         write(consumer / "a.go", 10)
         write(consumer / "cmd/x/main.go", 30)
         write(consumer / "internal/domain/a.go", 40)
         write(consumer / "README.md", 2)
         git(consumer, "add", "-A")
         git(consumer, "commit", "-q", "-m", "c1")
-        consumer_sha = subprocess.run(["git", "-C", str(consumer), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        consumer_sha = subprocess.run(
+            ["git", "-C", str(consumer), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
         write(consumer / "a.go", 3)  # the working tree drifts away from the stamp
         write(libx / "pkg/f.go", 20)
         write(libx / "README.md", 2)
         git(libx, "add", "-A")
         git(libx, "commit", "-q", "-m", "l1")
-        lib_sha = subprocess.run(["git", "-C", str(libx), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        lib_sha = subprocess.run(
+            ["git", "-C", str(libx), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
         write(libx / "pkg/f.go", 5)
 
         reports.mkdir()
-        (reports / "libz.md").write_text("# libz — Library Adoption Audit\n", encoding="utf-8")
-        (reports / "README.md").write_text("# index\nREADME.md:99 must be ignored (not a report)\n", encoding="utf-8")
+        (reports / "libz.md").write_text(
+            "# libz — Library Adoption Audit\n", encoding="utf-8"
+        )
+        (reports / "README.md").write_text(
+            "# index\nREADME.md:99 must be ignored (not a report)\n", encoding="utf-8"
+        )
         (reports / "libx.md").write_text(
             "# libx — Library Adoption Audit\n\n"
             "| Field | Value |\n| --- | --- |\n"
@@ -387,65 +461,164 @@ def self_test() -> int:
         )
 
         def sweep(repo: Path, allow_missing: bool) -> Result:
-            return Sweep(reports_dir=reports, repo=repo, libs_root=base / "libs", allow_missing_libs=allow_missing).run()
+            return Sweep(
+                reports_dir=reports,
+                repo=repo,
+                libs_root=base / "libs",
+                allow_missing_libs=allow_missing,
+            ).run()
 
         strict = sweep(consumer, allow_missing=False)
-        statuses = {line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip() for line in strict.lines if line[:4] in (OK, WARN, FAIL, SKIP)}
-        expect("strict: 20 citations (README.md is not a report, URL cite ignored)", strict.checked == 20, strict.summary())
-        expect("own-lib cite anchored at the stamped sha (working tree has 5 lines)", statuses.get("pkg/f.go:20") == "OK")
-        expect("continuation cites share the file", all(statuses.get(key) == "OK" for key in ("pkg/f.go:5", "pkg/f.go:7")))
-        expect("continuation cite out of range fails", statuses.get("pkg/f.go:21") == "FAIL")
+        statuses = {
+            line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip()
+            for line in strict.lines
+            if line[:4] in (OK, WARN, FAIL, SKIP)
+        }
+        expect(
+            "strict: 20 citations (README.md is not a report, URL cite ignored)",
+            strict.checked == 20,
+            strict.summary(),
+        )
+        expect(
+            "own-lib cite anchored at the stamped sha (working tree has 5 lines)",
+            statuses.get("pkg/f.go:20") == "OK",
+        )
+        expect(
+            "continuation cites share the file",
+            all(statuses.get(key) == "OK" for key in ("pkg/f.go:5", "pkg/f.go:7")),
+        )
+        expect(
+            "continuation cite out of range fails",
+            statuses.get("pkg/f.go:21") == "FAIL",
+        )
         expect("en-dash range normalized", statuses.get("pkg/f.go:5-7") == "OK")
         expect("lib-qualified cite", statuses.get("libx/pkg/f.go:20") == "OK")
-        expect("consumer cite anchored (working tree shrank to 3 lines)", statuses.get("a.go:10") == "OK")
+        expect(
+            "consumer cite anchored (working tree shrank to 3 lines)",
+            statuses.get("a.go:10") == "OK",
+        )
         expect("anchored out of range fails", statuses.get("a.go:11") == "FAIL")
-        expect("repo-relative and context-prefix cites", statuses.get("cmd/x/main.go:30") == "OK" and statuses.get("main.go:25") == "OK" and statuses.get("domain/a.go:40") == "OK")
+        expect(
+            "repo-relative and context-prefix cites",
+            statuses.get("cmd/x/main.go:30") == "OK"
+            and statuses.get("main.go:25") == "OK"
+            and statuses.get("domain/a.go:40") == "OK",
+        )
         expect("unknown cite fails", statuses.get("nope.go:3") == "FAIL")
-        expect("lib without a report is not library-qualified", statuses.get("liby/z.go:1") == "FAIL")
-        expect("lib with a report but no checkout fails strict", statuses.get("libz/q.go:2") == "FAIL")
-        expect("dual resolution is ambiguous", statuses.get("README.md:2") == "OK" and any("AMBIGUOUS" in line for line in strict.lines))
+        expect(
+            "lib without a report is not library-qualified",
+            statuses.get("liby/z.go:1") == "FAIL",
+        )
+        expect(
+            "lib with a report but no checkout fails strict",
+            statuses.get("libz/q.go:2") == "FAIL",
+        )
+        expect(
+            "dual resolution is ambiguous",
+            statuses.get("README.md:2") == "OK"
+            and any("AMBIGUOUS" in line for line in strict.lines),
+        )
         expect("strict failures = 5", strict.failures == 5, strict.summary())
 
         lenient = sweep(consumer, allow_missing=True)
-        lenient_statuses = {line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip() for line in lenient.lines if line[:4] in (OK, WARN, FAIL, SKIP)}
-        expect("allow-missing: absent checkout skips instead of failing", lenient_statuses.get("libz/q.go:2") == "SKIP" and lenient.skipped == 1, lenient.summary())
-        expect("allow-missing: failures drop to 4", lenient.failures == 4, lenient.summary())
+        lenient_statuses = {
+            line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip()
+            for line in lenient.lines
+            if line[:4] in (OK, WARN, FAIL, SKIP)
+        }
+        expect(
+            "allow-missing: absent checkout skips instead of failing",
+            lenient_statuses.get("libz/q.go:2") == "SKIP" and lenient.skipped == 1,
+            lenient.summary(),
+        )
+        expect(
+            "allow-missing: failures drop to 4",
+            lenient.failures == 4,
+            lenient.summary(),
+        )
 
         no_git = base / "consumer-nogit"
         shutil.copytree(consumer, no_git, ignore=shutil.ignore_patterns(".git"))
         fallback = sweep(no_git, allow_missing=True)
-        fallback_statuses = {line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip() for line in fallback.lines if line[:4] in (OK, WARN, FAIL, SKIP)}
-        expect("no history: drifted cite is a warning, not a false failure", fallback_statuses.get("a.go:10") == "WARN" and fallback_statuses.get("a.go:11") == "WARN", fallback.summary())
-        expect("no history: in-range cite still passes on the working tree", fallback_statuses.get("cmd/x/main.go:30") == "OK")
-        expect("no history: anchored failure is still a failure", fallback_statuses.get("nope.go:3") == "FAIL")
+        fallback_statuses = {
+            line.split(" ", 2)[2].split(" ")[0]: line.split(" ", 1)[0].strip()
+            for line in fallback.lines
+            if line[:4] in (OK, WARN, FAIL, SKIP)
+        }
+        expect(
+            "no history: drifted cite is a warning, not a false failure",
+            fallback_statuses.get("a.go:10") == "WARN"
+            and fallback_statuses.get("a.go:11") == "WARN",
+            fallback.summary(),
+        )
+        expect(
+            "no history: in-range cite still passes on the working tree",
+            fallback_statuses.get("cmd/x/main.go:30") == "OK",
+        )
+        expect(
+            "no history: anchored failure is still a failure",
+            fallback_statuses.get("nope.go:3") == "FAIL",
+        )
 
         doc = base / "TODO.md"
-        doc.write_text("unrelated line with bogus.md:9\naudit row, see a.go:10 and bogus.md:9\n", encoding="utf-8")
-        doc_sweep = Sweep(reports_dir=reports, repo=consumer, libs_root=base / "libs", allow_missing_libs=True, docs=(str(doc),))
+        doc.write_text(
+            "unrelated line with bogus.md:9\naudit row, see a.go:10 and bogus.md:9\n",
+            encoding="utf-8",
+        )
+        doc_sweep = Sweep(
+            reports_dir=reports,
+            repo=consumer,
+            libs_root=base / "libs",
+            allow_missing_libs=True,
+            docs=(str(doc),),
+        )
         # The reports dir is empty here so only the doc lines are counted.
         doc_sweep.reports_dir = base / "empty-reports"
         (base / "empty-reports").mkdir()
         # An empty reports dir is fatal for the gate; call the doc sweep directly instead.
         resolver = Resolver(consumer, base / "libs", ["libx"], {}, True)
-        stamps = {"libx": ar.parse_stamps(ar.load_report(reports, "libx"), "libx", base / "libs")[0]}
+        stamps = {
+            "libx": ar.parse_stamps(
+                ar.load_report(reports, "libx"), "libx", base / "libs"
+            )[0]
+        }
         resolver.stamps = stamps
         checked: list[str] = []
-        for number, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), start=1):
+        for number, line in enumerate(
+            doc.read_text(encoding="utf-8").splitlines(), start=1
+        ):
             if not AUDIT_LINE_RE.search(line):
                 continue
             for cite in extract_citations(line):
-                target, _, _ = resolver.resolve(cite, None, stamps["libx"].consumer_sha, None)
-                checked.append(f"{doc.name}:{number} {cite} -> {'resolved' if target else 'FAIL'}")
-        expect("--docs: only audit lines are swept", checked == ["TODO.md:2 a.go:10 -> resolved", "TODO.md:2 bogus.md:9 -> FAIL"], str(checked))
+                target, _, _ = resolver.resolve(
+                    cite, None, stamps["libx"].consumer_sha, None
+                )
+                checked.append(
+                    f"{doc.name}:{number} {cite} -> {'resolved' if target else 'FAIL'}"
+                )
+        expect(
+            "--docs: only audit lines are swept",
+            checked
+            == ["TODO.md:2 a.go:10 -> resolved", "TODO.md:2 bogus.md:9 -> FAIL"],
+            str(checked),
+        )
 
     print(f"\nself-test: {failures} probe(s) failed")
     return 1 if failures else 0
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--reports-dir", help="directory of <lib>.md reports (default: docs/review/libs)")
-    parser.add_argument("--repo", help="consumer repo root (default: the repo this script lives in)")
+    parser = argparse.ArgumentParser(
+        description=__doc__.split("\n\n")[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--reports-dir",
+        help="directory of <lib>.md reports (default: docs/review/libs)",
+    )
+    parser.add_argument(
+        "--repo", help="consumer repo root (default: the repo this script lives in)"
+    )
     parser.add_argument(
         "--libs-root",
         default=os.environ.get("AUDIT_LIBS_ROOT"),
@@ -456,11 +629,26 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="skip cites into absent library checkouts instead of failing (auto-enabled when the root is absent)",
     )
-    parser.add_argument("--docs", nargs="*", default=[], metavar="FILE",
-                        help="extra living docs to sweep (only lines that mention the audit); HTML tags are stripped")
-    parser.add_argument("--docs-all", action="store_true", help="sweep every line of --docs files, not just audit lines")
-    parser.add_argument("--quiet", action="store_true", help="print only FAIL/WARN/SKIP lines and the summary")
-    parser.add_argument("--self-test", action="store_true", help="run hermetic probes and exit")
+    parser.add_argument(
+        "--docs",
+        nargs="*",
+        default=[],
+        metavar="FILE",
+        help="extra living docs to sweep (only lines that mention the audit); HTML tags are stripped",
+    )
+    parser.add_argument(
+        "--docs-all",
+        action="store_true",
+        help="sweep every line of --docs files, not just audit lines",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print only FAIL/WARN/SKIP lines and the summary",
+    )
+    parser.add_argument(
+        "--self-test", action="store_true", help="run hermetic probes and exit"
+    )
     return parser.parse_args(argv)
 
 
@@ -469,7 +657,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
     sweep = Sweep(
-        reports_dir=Path(args.reports_dir) if args.reports_dir else REPO / "docs" / "review" / "libs",
+        reports_dir=Path(args.reports_dir)
+        if args.reports_dir
+        else REPO / "docs" / "review" / "libs",
         repo=Path(args.repo) if args.repo else REPO,
         libs_root=Path(args.libs_root) if args.libs_root else DEFAULT_LIBS_ROOT,
         allow_missing_libs=args.allow_missing_libs,

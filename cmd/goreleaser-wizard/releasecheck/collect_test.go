@@ -193,7 +193,10 @@ func TestCollectPicksNewestSemanticVersionTag(t *testing.T) {
 	}
 
 	if facts.Tag != "v1.10.0" || state.CurrentVersion != "v1.10.0" {
-		t.Errorf("tag = %q, want the newest stable semantic version; pre-releases are not a release baseline", facts.Tag)
+		t.Errorf(
+			"tag = %q, want the newest stable semantic version; pre-releases are not a release baseline",
+			facts.Tag,
+		)
 	}
 }
 
@@ -374,7 +377,8 @@ func TestAreaOfAndSizeBucket(t *testing.T) {
 		t.Error("summarizeAreas(nil) should stay nil so the field is omitted")
 	}
 
-	if sizeBucket(nil) != "small" || sizeBucket(make([]string, 8)) != "medium" || sizeBucket(make([]string, 9)) != "large" {
+	if sizeBucket(nil) != "small" || sizeBucket(make([]string, 8)) != "medium" ||
+		sizeBucket(make([]string, 9)) != "large" {
 		t.Error("sizeBucket bounds changed")
 	}
 }

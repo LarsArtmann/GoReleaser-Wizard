@@ -105,6 +105,7 @@ func EnsureIssue(
 	body string,
 ) (IssueUpdate, error) {
 	title := IssueTitle(result.State.Project)
+
 	open, err := findOpenIssue(ctx, client, config, title)
 	if err != nil {
 		return IssueUpdate{}, err
@@ -205,6 +206,7 @@ func postIssue(
 	payload map[string]string,
 ) (issueWithBody, error) {
 	var created issueWithBody
+
 	err := callTracker(ctx, client, config, http.MethodPost, "/issues", payload, &created)
 
 	return created, err
@@ -233,6 +235,7 @@ func callTracker(
 	}
 
 	var body []byte
+
 	if payload != nil {
 		raw, err := json.Marshal(payload, json.Deterministic(true))
 		if err != nil {
@@ -249,6 +252,7 @@ func callTracker(
 
 	request.Header.Set("Authorization", "token "+config.Token)
 	request.Header.Set("Accept", "application/json")
+
 	if payload != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

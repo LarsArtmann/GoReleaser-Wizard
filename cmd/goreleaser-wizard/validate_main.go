@@ -229,7 +229,6 @@ func validateProjectStructure(results *ValidationResults) {
 	}
 
 	results.ProjectValid = true
-
 }
 
 // validateYAML validates YAML file.
@@ -307,6 +306,7 @@ func configuredMainPaths() []string {
 	}
 
 	var paths []string
+
 	for _, build := range config.Builds {
 		path := strings.Trim(build.Main, "./")
 		if path == "" || strings.ContainsAny(path, "*?") || strings.HasSuffix(path, ".go") {

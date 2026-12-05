@@ -88,7 +88,7 @@ func TestStepOutputIsMachineReadable(t *testing.T) {
 		}
 	}
 
-	for _, line := range strings.Split(strings.TrimSpace(output), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(output), "\n") {
 		if strings.ContainsAny(line, " \t") {
 			t.Errorf("step output lines must not contain whitespace: %q", line)
 		}

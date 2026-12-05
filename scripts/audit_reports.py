@@ -27,7 +27,9 @@ CHECKOUT_RE = re.compile(
 CONSUMER_RE = re.compile(
     r"\|\s*Consumer\s*\|[^|\n]*?@\s*`(" + _SHA + r")`\s*(?:\(([^)]*)\))?"
 )
-TAGS_ROW_RE = re.compile(r"^\|\s*Latest local tags?\s*\|\s*(.+?)\s*\|?\s*$", re.MULTILINE)
+TAGS_ROW_RE = re.compile(
+    r"^\|\s*Latest local tags?\s*\|\s*(.+?)\s*\|?\s*$", re.MULTILINE
+)
 FETCHED_RE = re.compile(r"\(\s*fetched\s+(\d{4}-\d{2}-\d{2})\s*\)")
 TAG_ITEM_RE = re.compile(
     r"^(?:(root|[A-Za-z0-9_][A-Za-z0-9_./-]*)\s+)?`(v\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?)`$"

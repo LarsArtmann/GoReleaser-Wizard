@@ -242,7 +242,11 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v0.3.0", one, two), KindFix, nil, nil)
 				got[changeKindPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability), Confidence: 0.9}
-				got[changeKindReversedPrefix+"b2"] = Answer{Type: "choice", Choice: string(KindCapability), Confidence: 0.9}
+				got[changeKindReversedPrefix+"b2"] = Answer{
+					Type:       "choice",
+					Choice:     string(KindCapability),
+					Confidence: 0.9,
+				}
 
 				return got
 			}(),
@@ -263,7 +267,11 @@ func TestDecide(t *testing.T) {
 			answers: func() map[string]Answer {
 				got := answers(state("v1.2.3", one, two), KindBreaking, nil, nil)
 				got[changeKindPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindFix), Confidence: 0.9}
-				got[changeKindReversedPrefix+"a1"] = Answer{Type: "choice", Choice: string(KindInternal), Confidence: 0.9}
+				got[changeKindReversedPrefix+"a1"] = Answer{
+					Type:       "choice",
+					Choice:     string(KindInternal),
+					Confidence: 0.9,
+				}
 
 				return got
 			}(),

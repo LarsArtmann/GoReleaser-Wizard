@@ -31,30 +31,30 @@
 
 ## a) FULLY DONE
 
-| # | What | Evidence | Scope |
-| - | ---- | -------- | ----- |
-| 1 | Isolated worktree + branch per plan guard 2 | `git worktree list` shows both trees | process |
-| 2 | F26: dependency added, tidied | go.mod +3 lines | code |
-| 3 | F27: `generators.WriteFile` → `atomicwrite.WriteWithPerm`, `WrapFileError` kept | `generators/template_utils.go` | code |
-| 4 | F28: `createBackup` copies (`os.ReadFile` + atomic write of `<file>.backup` with `0o644`), no rename-away, log line kept | `generators/goreleaser.go:81` | code |
-| 5 | F29: `validation_fixes.go` writes through `generators.WriteFile` | `cmd/goreleaser-wizard/validation_fixes.go` | code |
-| 6 | F30/F31: tests for no residue, original intact, `0o644` new + overwrite, backup is a copy, skip when missing, failed `Generate` keeps the original | `generators/atomic_write_test.go`, 5 PASS | test |
-| 7 | F32: goldens byte-identical, `go test ./...` unchanged elsewhere | `git status testdata/` clean | proof |
-| 8 | F34: `vendorHash` bumped | `flake.nix:44` | nix |
-| 9 | F35: `nix flake check` green | rc 0 | proof |
-| 10 | F36: AGENTS.md gotcha 4 rewritten + verdict line | `AGENTS.md:19, :62` | docs |
-| 11 | F37: CHANGELOG "Changed (2026-12-01)" entry, FEATURES line | `CHANGELOG.md`, `FEATURES.md` | docs |
-| 12 | F38: `go-atomic-write.md` header rows + "Adoption update" section; `index.html` row 4 badge `ADOPTED 2026-12-01`, card header, summary "Update" sentence; TODO row → IN_PROGRESS with the merge condition | `docs/review/libs/`, `TODO_LIST.md:25` | docs |
+| #  | What                                                                                                                                                                                                      | Evidence                                    | Scope   |
+| -- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------- |
+| 1  | Isolated worktree + branch per plan guard 2                                                                                                                                                               | `git worktree list` shows both trees        | process |
+| 2  | F26: dependency added, tidied                                                                                                                                                                             | go.mod +3 lines                             | code    |
+| 3  | F27: `generators.WriteFile` → `atomicwrite.WriteWithPerm`, `WrapFileError` kept                                                                                                                           | `generators/template_utils.go`              | code    |
+| 4  | F28: `createBackup` copies (`os.ReadFile` + atomic write of `<file>.backup` with `0o644`), no rename-away, log line kept                                                                                  | `generators/goreleaser.go:81`               | code    |
+| 5  | F29: `validation_fixes.go` writes through `generators.WriteFile`                                                                                                                                          | `cmd/goreleaser-wizard/validation_fixes.go` | code    |
+| 6  | F30/F31: tests for no residue, original intact, `0o644` new + overwrite, backup is a copy, skip when missing, failed `Generate` keeps the original                                                        | `generators/atomic_write_test.go`, 5 PASS   | test    |
+| 7  | F32: goldens byte-identical, `go test ./...` unchanged elsewhere                                                                                                                                          | `git status testdata/` clean                | proof   |
+| 8  | F34: `vendorHash` bumped                                                                                                                                                                                  | `flake.nix:44`                              | nix     |
+| 9  | F35: `nix flake check` green                                                                                                                                                                              | rc 0                                        | proof   |
+| 10 | F36: AGENTS.md gotcha 4 rewritten + verdict line                                                                                                                                                          | `AGENTS.md:19, :62`                         | docs    |
+| 11 | F37: CHANGELOG "Changed (2026-12-01)" entry, FEATURES line                                                                                                                                                | `CHANGELOG.md`, `FEATURES.md`               | docs    |
+| 12 | F38: `go-atomic-write.md` header rows + "Adoption update" section; `index.html` row 4 badge `ADOPTED 2026-12-01`, card header, summary "Update" sentence; TODO row → IN_PROGRESS with the merge condition | `docs/review/libs/`, `TODO_LIST.md:25`      | docs    |
 
 ## b) PARTIALLY DONE
 
-| # | What works now | What remains open | Blocker | Effort |
-| - | -------------- | ----------------- | ------- | ------ |
-| 1 | M3/M4 code + docs complete on the branch | Not rebased onto master `9b7dcb3`, not merged, not pushed, no CI run | plan guard 3 (master red) | S |
-| 2 | CHANGELOG entry written | Entries carry no commit hash (the file's convention says each entry cites its commit); the daemon's heuristic commit hashes are not worth citing | needs a properly messaged commit (plan Q3) | S |
-| 3 | Branch commits exist | All 7 are "chore: auto-commit N changed file(s) (heuristic)"; F26–F38 are not separable in history; `go.sum` is dirty again in the worktree | daemon behaviour in worktrees unknown | S |
-| 4 | `go test ./...` evaluated on the branch | `-race` not run on the branch; BuildFlow not run on the branch | none | S |
-| 5 | Arch-lint evaluated | rc 1 from the foreign `internal/typesafe` notice; not mine, not fixed | lease rule | S |
+| # | What works now                           | What remains open                                                                                                                                | Blocker                                    | Effort |
+| - | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------ |
+| 1 | M3/M4 code + docs complete on the branch | Not rebased onto master `9b7dcb3`, not merged, not pushed, no CI run                                                                             | plan guard 3 (master red)                  | S      |
+| 2 | CHANGELOG entry written                  | Entries carry no commit hash (the file's convention says each entry cites its commit); the daemon's heuristic commit hashes are not worth citing | needs a properly messaged commit (plan Q3) | S      |
+| 3 | Branch commits exist                     | All 7 are "chore: auto-commit N changed file(s) (heuristic)"; F26–F38 are not separable in history; `go.sum` is dirty again in the worktree      | daemon behaviour in worktrees unknown      | S      |
+| 4 | `go test ./...` evaluated on the branch  | `-race` not run on the branch; BuildFlow not run on the branch                                                                                   | none                                       | S      |
+| 5 | Arch-lint evaluated                      | rc 1 from the foreign `internal/typesafe` notice; not mine, not fixed                                                                            | lease rule                                 | S      |
 
 ## c) NOT STARTED (from the plan; ordered as the plan orders them)
 

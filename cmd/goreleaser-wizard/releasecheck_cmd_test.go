@@ -31,7 +31,8 @@ func TestReleaseCheckOfflineReportsFactsWithoutKey(t *testing.T) {
 		t.Fatalf("exit = %d, output:\n%s", code, out.String())
 	}
 
-	if !strings.Contains(out.String(), "Release check: GoReleaser-Wizard") || !strings.Contains(out.String(), "since v") {
+	if !strings.Contains(out.String(), "Release check: GoReleaser-Wizard") ||
+		!strings.Contains(out.String(), "since v") {
 		t.Errorf("offline report should name the project and the tag:\n%s", out.String())
 	}
 }
@@ -45,7 +46,6 @@ func TestReleaseCheckMissingKeyExplainsHowToFix(t *testing.T) {
 	if code := performReleaseCheck(cmd); code != exitReleaseCheckError {
 		t.Fatalf("exit = %d, want %d", code, exitReleaseCheckError)
 	}
-
 }
 
 func TestReleaseCheckStepOutputAndBadFlags(t *testing.T) {
@@ -66,7 +66,8 @@ func TestReleaseCheckStepOutputAndBadFlags(t *testing.T) {
 		t.Fatalf("step output: %v", err)
 	}
 
-	if !strings.Contains(string(written), "project=GoReleaser-Wizard\n") || !strings.Contains(string(written), "bump=\n") {
+	if !strings.Contains(string(written), "project=GoReleaser-Wizard\n") ||
+		!strings.Contains(string(written), "bump=\n") {
 		t.Errorf("step output = %q", written)
 	}
 
@@ -90,7 +91,6 @@ func TestReleaseCheckDumpRequestRefusesWhenNothingWasAsked(t *testing.T) {
 	if code := performReleaseCheck(cmd); code != exitReleaseCheckError {
 		t.Fatalf("exit = %d", code)
 	}
-
 }
 
 func TestReleaseCheckIsRegistered(t *testing.T) {

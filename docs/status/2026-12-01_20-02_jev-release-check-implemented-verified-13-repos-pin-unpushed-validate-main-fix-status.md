@@ -12,41 +12,41 @@ The `release-check` command works end to end with production code: 13 public rep
 
 ## 2. What changed this session (all under `GoReleaser-Wizard`, daemon-committed except `validate_main.go`)
 
-| Area | File | State |
-| --- | --- | --- |
-| Collector | `cmd/goreleaser-wizard/releasecheck/collect.go` | `[Unreleased]` regex case bug fixed (`(?i:unreleased)`, capture group repaired); reads go.mod/README/CHANGELOG from `git rev-parse --show-toplevel` so a subdirectory start works (live: `internal/typesafe` → project resolved) |
-| Collector tests | `collect_test.go` | 3 fixture mistakes fixed; `v2.0.0-rc.1` is deliberately NOT a baseline (stable tags only) |
-| Domain | `internal/domain/releasecheck/releasecheck.go` | unused `MarshalState` + imports removed |
-| Domain | `verdict.go` | **real bug:** `DecisiveKind` was set only on disputed items, so release-note sorting and text output were broken for every undisputed change; now set in `judgeChange` and `judgeEntry` |
-| Domain | `verdict.go` | new review rule: a bump that rests only on judgments below `confidentThreshold = 0.5` goes to review (`restsOnConfidentJudgment`); 2 table cases added |
-| Domain | `semver.go` | `case BumpNone:` for the `exhaustive` linter |
-| Domain errors | `internal/domain/errors.go` | `ErrForgejoAPIError` added |
-| TypeSafe client | `internal/typesafe/client.go` | missing-key error names `TYPESAFE_API_KEY` |
-| Application | `releasecheck/run_test.go` (new) | 6 tests: payload/questions/verdict, nothing-to-judge skips API, offline, 500 is an error never "none", missing key, unanswerable question |
-| Application | `releasecheck/report_test.go` (new) | JSON round trip, unjudged items listed, step output, text report |
-| Application | `releasecheck/report.go`, `run.go` | step output emits `project=` + `repo=`; `Result.IssueURL`; text prints the issue |
-| Tracker | `releasecheck/issue.go` (new) | `ResolveForgejoIssueConfig` (FORGEJO_* or GITHUB_SERVER_URL/GITHUB_REPOSITORY/GITHUB_TOKEN), `EnsureIssue`: one readiness issue per project, opened/refreshed/closed to match the verdict, typed `FORGEJO_API_ERROR` |
-| Tracker tests | `releasecheck/issue_test.go` (new) | 5 tests against a fake Forgejo (open, refresh, no-op, close, failures, config) |
-| CLI | `cmd/goreleaser-wizard/releasecheck_cmd.go` (new, registered in `main.go`) | flags: `--repo --since --json --step-output --dump-request --offline --max-changes --max-entries --model --base-url --timeout --fail-on-review (exit 2) --open-issue`; no `--api-key` on purpose (shell history) |
-| CLI tests | `releasecheck_cmd_test.go` (new) | 5 tests |
-| Arch lint | `.go-arch-lint.yml` | `typesafe` component (may depend on `domain` only); `go-arch-lint check` OK |
-| Workflow template | `templates/embedded.go` `ForgejoReleaseReadinessTemplate` | weekly cron + dispatch + workflow_call; installs wizard pin, runs `release-check --open-issue --step-output`, outputs bump/version/review/issue, step summary |
-| Generator | `generators/forgejo_workflows.go`, `workflow_constants.go`, `jobs.go`, `e2e_test.go`, `tips.go` | writes `.forgejo/workflows/release-readiness.yml` as the 4th artifact; validate, preview, rollback, targets, tips updated |
-| Pin | `types/template_data.go` `WizardNixPin` + `forgejo_pins_test.go` | `github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc` |
-| Golden | `testdata/golden/forgejo-workflows.yml` | regenerated; all three workflow documents pass `actionlint` with the generated actionlint config |
-| GitHub twin | `.github/workflows/release-readiness.yml` (new) | schedule + dispatch, SHA-pinned actions, skips (never fails) when `TYPESAFE_API_KEY` secret is absent; `actionlint` clean |
-| Validate fix | `cmd/goreleaser-wizard/validate_main.go` (**uncommitted**) | `validate --project-only` now reads `builds[].main` from `.goreleaser.yaml` instead of hardcoding `cmd/` |
+| Area              | File                                                                                            | State                                                                                                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Collector         | `cmd/goreleaser-wizard/releasecheck/collect.go`                                                 | `[Unreleased]` regex case bug fixed (`(?i:unreleased)`, capture group repaired); reads go.mod/README/CHANGELOG from `git rev-parse --show-toplevel` so a subdirectory start works (live: `internal/typesafe` → project resolved) |
+| Collector tests   | `collect_test.go`                                                                               | 3 fixture mistakes fixed; `v2.0.0-rc.1` is deliberately NOT a baseline (stable tags only)                                                                                                                                        |
+| Domain            | `internal/domain/releasecheck/releasecheck.go`                                                  | unused `MarshalState` + imports removed                                                                                                                                                                                          |
+| Domain            | `verdict.go`                                                                                    | **real bug:** `DecisiveKind` was set only on disputed items, so release-note sorting and text output were broken for every undisputed change; now set in `judgeChange` and `judgeEntry`                                          |
+| Domain            | `verdict.go`                                                                                    | new review rule: a bump that rests only on judgments below `confidentThreshold = 0.5` goes to review (`restsOnConfidentJudgment`); 2 table cases added                                                                           |
+| Domain            | `semver.go`                                                                                     | `case BumpNone:` for the `exhaustive` linter                                                                                                                                                                                     |
+| Domain errors     | `internal/domain/errors.go`                                                                     | `ErrForgejoAPIError` added                                                                                                                                                                                                       |
+| TypeSafe client   | `internal/typesafe/client.go`                                                                   | missing-key error names `TYPESAFE_API_KEY`                                                                                                                                                                                       |
+| Application       | `releasecheck/run_test.go` (new)                                                                | 6 tests: payload/questions/verdict, nothing-to-judge skips API, offline, 500 is an error never "none", missing key, unanswerable question                                                                                        |
+| Application       | `releasecheck/report_test.go` (new)                                                             | JSON round trip, unjudged items listed, step output, text report                                                                                                                                                                 |
+| Application       | `releasecheck/report.go`, `run.go`                                                              | step output emits `project=` + `repo=`; `Result.IssueURL`; text prints the issue                                                                                                                                                 |
+| Tracker           | `releasecheck/issue.go` (new)                                                                   | `ResolveForgejoIssueConfig` (FORGEJO_* or GITHUB_SERVER_URL/GITHUB_REPOSITORY/GITHUB_TOKEN), `EnsureIssue`: one readiness issue per project, opened/refreshed/closed to match the verdict, typed `FORGEJO_API_ERROR`             |
+| Tracker tests     | `releasecheck/issue_test.go` (new)                                                              | 5 tests against a fake Forgejo (open, refresh, no-op, close, failures, config)                                                                                                                                                   |
+| CLI               | `cmd/goreleaser-wizard/releasecheck_cmd.go` (new, registered in `main.go`)                      | flags: `--repo --since --json --step-output --dump-request --offline --max-changes --max-entries --model --base-url --timeout --fail-on-review (exit 2) --open-issue`; no `--api-key` on purpose (shell history)                 |
+| CLI tests         | `releasecheck_cmd_test.go` (new)                                                                | 5 tests                                                                                                                                                                                                                          |
+| Arch lint         | `.go-arch-lint.yml`                                                                             | `typesafe` component (may depend on `domain` only); `go-arch-lint check` OK                                                                                                                                                      |
+| Workflow template | `templates/embedded.go` `ForgejoReleaseReadinessTemplate`                                       | weekly cron + dispatch + workflow_call; installs wizard pin, runs `release-check --open-issue --step-output`, outputs bump/version/review/issue, step summary                                                                    |
+| Generator         | `generators/forgejo_workflows.go`, `workflow_constants.go`, `jobs.go`, `e2e_test.go`, `tips.go` | writes `.forgejo/workflows/release-readiness.yml` as the 4th artifact; validate, preview, rollback, targets, tips updated                                                                                                        |
+| Pin               | `types/template_data.go` `WizardNixPin` + `forgejo_pins_test.go`                                | `github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc`                                                                                                                                                  |
+| Golden            | `testdata/golden/forgejo-workflows.yml`                                                         | regenerated; all three workflow documents pass `actionlint` with the generated actionlint config                                                                                                                                 |
+| GitHub twin       | `.github/workflows/release-readiness.yml` (new)                                                 | schedule + dispatch, SHA-pinned actions, skips (never fails) when `TYPESAFE_API_KEY` secret is absent; `actionlint` clean                                                                                                        |
+| Validate fix      | `cmd/goreleaser-wizard/validate_main.go` (**uncommitted**)                                      | `validate --project-only` now reads `builds[].main` from `.goreleaser.yaml` instead of hardcoding `cmd/`                                                                                                                         |
 
 ## 3. Evidence
 
 ### 3.1 Production run vs hand labels (`~/.cache/goreleaser-leverage/{verify-prod.sh,score-prod.py,prod/*.json}`)
 
-| Metric | Probe (throwaway) | Production command |
-| --- | --- | --- |
-| Per-change kind, 114 labelled commits | 106/114 (93%) | **107/114 (94%)** |
-| Repo bump equal to hand label, 13 repos | 11/13 (derived) | **9/13** |
-| Needs review | n/a | 4/13 (go-hotspot, golangci-lint-auto-configure, io-surface, GoReleaser-Wizard) |
-| Cost | ≈ $0.007 | < $0.01 for the 13 |
+| Metric                                  | Probe (throwaway) | Production command                                                             |
+| --------------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
+| Per-change kind, 114 labelled commits   | 106/114 (93%)     | **107/114 (94%)**                                                              |
+| Repo bump equal to hand label, 13 repos | 11/13 (derived)   | **9/13**                                                                       |
+| Needs review                            | n/a               | 4/13 (go-hotspot, golangci-lint-auto-configure, io-surface, GoReleaser-Wizard) |
+| Cost                                    | ≈ $0.007          | < $0.01 for the 13                                                             |
 
 The 7 misses: 5 are `dependency_or_toolchain_update` vs `internal_only` (the known weak option), 1 `fix: refresh vendorHash` (labelled defect, judged dependency), 1 `fix: root-anchor gitignore` (labelled internal, judged defect).
 
@@ -117,7 +117,7 @@ Of the 4 bump misses, two look like **label** misses, not model misses: `go-appk
 4. **`validate` should read the whole GoReleaser config**, not only `builds[].main`: `main: ./examples/basic/` with multiple builds and the default `main: .` case are still unhandled.
 5. **Max changes cap:** CV has 3512 informative commits since v1.0.0; the check sends the 40 most recent + 40 changelog entries. For repos this far behind the verdict describes the tail, not the release. Needs either "too far behind to judge → release first, then check" as a code rule, or a changelog-only mode.
 6. **Issue sync against the real Forgejo** is unproven; the fake encodes my assumption of the API (`/issues?q=&state=open&type=issues`, PATCH state=closed). One dry run on dnsblockd with a token would settle it.
-6b. `GITHUB_STEP_SUMMARY`, `RUNNER_TEMP`, `workflow_call` on Forgejo v15.0.12 are assumed from GitHub compatibility, not verified on this instance.
+   6b. `GITHUB_STEP_SUMMARY`, `RUNNER_TEMP`, `workflow_call` on Forgejo v15.0.12 are assumed from GitHub compatibility, not verified on this instance.
 7. **Exit-code contract doc:** 0 = verdict produced, 1 = failed check, 2 = `--fail-on-review`. Needs a line in README and in the generated workflow comment.
 8. The daemon's heuristic commits carry no message; the three feature commits should be re-messaged on the next squash (owner policy call, the 2026-12-01 plan work is rewriting history in the same tree).
 

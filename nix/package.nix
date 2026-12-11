@@ -14,10 +14,10 @@ buildGoModule (finalAttrs: {
     owner = "LarsArtmann";
     repo = "GoReleaser-Wizard";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-8okTpo0ilLc6pRHjP1vhqWUBvhAknhEMpQva/YVv9X0=";
+    hash = "sha256-5TEbXyZ/gJxf5AMBOrfMOJLBaIGsHbc93TmhfdW1fyg=";
   };
 
-  vendorHash = "sha256-8okTpo0ilLc6pRHjP1vhqWUBvhAknhEMpQva/YVv9X0=";
+  vendorHash = "sha256-5TEbXyZ/gJxf5AMBOrfMOJLBaIGsHbc93TmhfdW1fyg=";
 
   # v0.1.0 validation treats missing gpg/cosign as a hard error (upstream
   # later downgraded this to a warning); unit tests probe PATH for them.

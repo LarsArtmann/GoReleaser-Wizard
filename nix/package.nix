@@ -14,7 +14,7 @@ buildGoModule (finalAttrs: {
     owner = "LarsArtmann";
     repo = "GoReleaser-Wizard";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-5TEbXyZ/gJxf5AMBOrfMOJLBaIGsHbc93TmhfdW1fyg=";
+    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
   };
 
   vendorHash = "sha256-5TEbXyZ/gJxf5AMBOrfMOJLBaIGsHbc93TmhfdW1fyg=";

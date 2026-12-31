@@ -19,8 +19,9 @@ const webAPIExposePort = "8080"
 
 // DockerfileGenerator handles Dockerfile generation.
 type DockerfileGenerator struct {
-	templateData *DockerfileTemplateData
-	logger       Logger
+	templateData  *DockerfileTemplateData
+	containerMode domain.ContainerMode
+	logger        Logger
 }
 
 // DockerfileTemplateData is the typed data for the prebuilt-pattern
@@ -35,8 +36,9 @@ type DockerfileTemplateData struct {
 // NewDockerfileGenerator creates a new Dockerfile generator.
 func NewDockerfileGenerator(config *domain.SafeProjectConfig, logger Logger) *DockerfileGenerator {
 	return &DockerfileGenerator{
-		templateData: createDockerfileTemplateData(config),
-		logger:       logger,
+		templateData:  createDockerfileTemplateData(config),
+		containerMode: config.ContainerMode,
+		logger:        logger,
 	}
 }
 
@@ -63,6 +65,12 @@ func createDockerfileTemplateData(config *domain.SafeProjectConfig) *DockerfileT
 
 // Generate generates Dockerfile.
 func (g *DockerfileGenerator) Generate(ctx context.Context) error {
+	if g.containerMode.IsNix() {
+		g.logger.Info("containerMode=nix-container: Dockerfile suppressed (nix container option owns the image)")
+
+		return nil
+	}
+
 	output, err := GenerateTemplate(
 		ctx,
 		g.logger,

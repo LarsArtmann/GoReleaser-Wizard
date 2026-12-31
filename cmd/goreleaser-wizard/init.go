@@ -49,6 +49,10 @@ func runInitWizard(cmd *cobra.Command, _ []string) {
 	// Apply defaults to ensure complete configuration
 	config.ApplyDefaults()
 
+	if mode := getStringFlag(cmd, "container-mode"); mode != "" {
+		config.ContainerMode = domain.ConvertToContainerMode(mode)
+	}
+
 	// If interactive mode, run the TUI wizard
 	if interactive {
 		err := RunTUIWizard(config)

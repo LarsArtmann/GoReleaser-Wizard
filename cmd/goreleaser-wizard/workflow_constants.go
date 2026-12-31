@@ -16,7 +16,9 @@ const (
 const (
 	goreleaserConfigFilename     = ".goreleaser.yaml"
 	dockerfileFilename           = "Dockerfile"
+	nixContainerOptionPath       = "nix/container.nix"
 	releaseWorkflowTargetPath    = ".github/workflows/release.yml"
+	githubCIWorkflowTargetPath   = ".github/workflows/ci.yml"
 	forgejoCIWorkflowPath        = ".forgejo/workflows/ci.yml"
 	forgejoReleaseWorkflowPath   = ".forgejo/workflows/release.yml"
 	forgejoActionlintConfigPath  = ".forgejo/actionlint.yaml"

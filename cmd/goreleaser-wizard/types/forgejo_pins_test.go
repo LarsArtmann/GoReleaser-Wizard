@@ -23,7 +23,7 @@ func TestForgejoPinsAreExactValues(t *testing.T) {
 		{
 			name: "buildflow_flake_pin",
 			got:  BuildFlowNixPin,
-			want: "github:LarsArtmann/BuildFlow/49ced3e0039a5f6e88028697bd779ec2f7f28826",
+			want: "github:LarsArtmann/BuildFlow/17d9fffc2ccd8ab0933ed7b0d05a52320359568e",
 		},
 		{
 			name: "goreleaser_nixpkgs_pin",
@@ -33,7 +33,7 @@ func TestForgejoPinsAreExactValues(t *testing.T) {
 		{
 			name: "wizard_pin",
 			got:  WizardNixPin,
-			want: "github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc",
+			want: "github:LarsArtmann/GoReleaser-Wizard/f674b4427c7e357f5b9091ad9029f027ea5cb628",
 		},
 		{
 			name: "forgejo_runner_label",

@@ -149,6 +149,7 @@ func NewGoReleaserTemplateData(config *domain.SafeProjectConfig) *GoReleaserTemp
 		DockerPlatforms: dockerPlatforms(config),
 		GitHubOwner:     GetGitHubOwner(),
 		GitHubRepo:      GetGitHubRepo(),
+		DockerEnabled:   config.DockerSupport.IsEnabled() && !config.ContainerMode.IsNix(),
 		IgnoreCombinations: []PlatformIgnored{
 			{GoOS: goOSDarwin, GoArch: "386"},
 			{GoOS: "windows", GoArch: string(domain.ArchitectureARM64)},

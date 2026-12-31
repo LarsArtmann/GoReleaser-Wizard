@@ -341,6 +341,24 @@ func (j *DockerfileGenerationJob) Execute(ctx context.Context) error {
 		return nil
 	}
 
+	if j.config.ContainerMode.IsNix() {
+		j.logger.Info("Generating nix container option")
+
+		if !j.force {
+			if _, err := os.Stat(nixContainerOptionPath); err == nil {
+				return errors.New("nix container option already exists (use --force to overwrite)")
+			}
+		}
+
+		generator := generators.NewNixContainerGenerator(j.config, &LoggerAdapter{logger: j.logger})
+
+		if err := generator.Generate(ctx); err != nil {
+			return fmt.Errorf("failed to generate nix container option: %w", err)
+		}
+
+		return nil
+	}
+
 	if !j.force {
 		if _, err := os.Stat(dockerfileFilename); err == nil {
 			return errors.New("dockerfile already exists (use --force to overwrite)")
@@ -359,6 +377,16 @@ func (j *DockerfileGenerationJob) Execute(ctx context.Context) error {
 }
 
 func (j *DockerfileGenerationJob) Rollback(ctx context.Context) error {
+	if j.config.ContainerMode.IsNix() {
+		j.logger.Info("Rollback: removing generated nix container option")
+
+		if err := os.Remove(nixContainerOptionPath); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("failed to remove nix container option: %w", err)
+		}
+
+		return nil
+	}
+
 	j.logger.Info("Rollback: removing generated Dockerfile")
 
 	if err := os.Remove(dockerfileFilename); err != nil && !os.IsNotExist(err) {
@@ -509,7 +537,7 @@ func generationTargets(config *domain.SafeProjectConfig, includeActions bool) []
 	targets := []string{goreleaserConfigFilename}
 
 	if includeActions && config.GetGenerateActions() && config.CIProvider.GeneratesGitHubWorkflows() {
-		targets = append(targets, releaseWorkflowTargetPath)
+		targets = append(targets, releaseWorkflowTargetPath, githubCIWorkflowTargetPath)
 	}
 
 	if includeActions && config.ShouldGenerateForgejoWorkflows() {
@@ -522,7 +550,11 @@ func generationTargets(config *domain.SafeProjectConfig, includeActions bool) []
 	}
 
 	if config.DockerSupport.IsEnabled() {
-		targets = append(targets, dockerfileFilename)
+		if config.ContainerMode.IsNix() {
+			targets = append(targets, nixContainerOptionPath)
+		} else {
+			targets = append(targets, dockerfileFilename)
+		}
 	}
 
 	return targets

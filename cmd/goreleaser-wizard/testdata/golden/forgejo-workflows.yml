@@ -16,7 +16,7 @@ jobs:
 
       - name: Install BuildFlow
         run: |
-          nix --accept-flake-config profile install github:LarsArtmann/BuildFlow/49ced3e0039a5f6e88028697bd779ec2f7f28826
+          nix --accept-flake-config profile install github:LarsArtmann/BuildFlow/17d9fffc2ccd8ab0933ed7b0d05a52320359568e
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
       - name: BuildFlow full gate
@@ -47,7 +47,7 @@ jobs:
 
       - name: Install BuildFlow
         run: |
-          nix --accept-flake-config profile install github:LarsArtmann/BuildFlow/49ced3e0039a5f6e88028697bd779ec2f7f28826
+          nix --accept-flake-config profile install github:LarsArtmann/BuildFlow/17d9fffc2ccd8ab0933ed7b0d05a52320359568e
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
       - name: BuildFlow full gate
@@ -59,6 +59,9 @@ jobs:
         run: |
           nix --accept-flake-config profile install github:NixOS/nixpkgs/3ec636362e1816bc2f0888fa0fa2c69f1bc9e504#goreleaser
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: Validate GoReleaser configuration
+        run: goreleaser check
 
       - name: Run GoReleaser
         env:
@@ -107,7 +110,7 @@ jobs:
 
       - name: Install GoReleaser Wizard
         run: |
-          nix --accept-flake-config profile install github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc
+          nix --accept-flake-config profile install github:LarsArtmann/GoReleaser-Wizard/f674b4427c7e357f5b9091ad9029f027ea5cb628
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
       - name: Release check

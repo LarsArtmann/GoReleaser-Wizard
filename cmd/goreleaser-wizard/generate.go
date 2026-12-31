@@ -50,6 +50,10 @@ func runGenerate(cmd *cobra.Command, args []string) {
 		projectConfig.CIProvider = domain.ConvertToCIProvider(provider)
 	}
 
+	if mode := getStringFlag(cmd, "container-mode"); mode != "" {
+		projectConfig.ContainerMode = domain.ConvertToContainerMode(mode)
+	}
+
 	// Apply defaults before building the workflow: job-list decisions
 	// (GitHub vs Forgejo workflow generation) depend on defaulted fields
 	// such as ActionsOn and CIProvider.

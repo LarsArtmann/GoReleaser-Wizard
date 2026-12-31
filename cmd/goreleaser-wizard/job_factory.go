@@ -28,7 +28,7 @@ func (jf *JobFactory) CreateFullWizardJobs(config *ProjectConfig, force bool) []
 
 	// Add dependency check job
 	dependencies := []string{"go"}
-	if config.GetDockerEnabled() {
+	if config.GetDockerEnabled() && !config.ContainerMode.IsNix() {
 		dependencies = append(dependencies, "docker")
 	}
 

@@ -26,8 +26,27 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
 
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Install BuildFlow
+        run: |
+          nix --accept-flake-config profile install github:LarsArtmann/BuildFlow/17d9fffc2ccd8ab0933ed7b0d05a52320359568e
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: BuildFlow full gate
+        env:
+          BUILDFLOW_TELEMETRY_DISABLED: "true"
+        run: buildflow --build-mode full
+
       - name: Install Cosign
         uses: sigstore/cosign-installer@v3
+
+      - name: Validate GoReleaser configuration
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: check
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6

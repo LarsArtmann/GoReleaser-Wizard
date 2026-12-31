@@ -54,13 +54,13 @@ func TestGenerationTargets(t *testing.T) {
 			name:           "full_wizard_no_docker",
 			docker:         domain.DockerSupportNone,
 			includeActions: true,
-			want:           []string{".goreleaser.yaml", ".github/workflows/release.yml"},
+			want:           []string{".goreleaser.yaml", ".github/workflows/release.yml", ".github/workflows/ci.yml"},
 		},
 		{
 			name:           "full_wizard_with_docker",
 			docker:         domain.DockerSupportBoth,
 			includeActions: true,
-			want:           []string{".goreleaser.yaml", ".github/workflows/release.yml", "Dockerfile"},
+			want:           []string{".goreleaser.yaml", ".github/workflows/release.yml", ".github/workflows/ci.yml", "Dockerfile"},
 		},
 		{
 			name:           "config_only_with_docker",

@@ -30,6 +30,7 @@ type SafeProjectConfig struct {
 	DockerSupport  DockerSupport  `json:"docker_support"         yaml:"docker_support"`
 	DockerRegistry DockerRegistry `json:"docker_registry"        yaml:"docker_registry"`
 	DockerImage    string         `json:"docker_image,omitempty" yaml:"docker_image,omitempty"`
+	ContainerMode  ContainerMode  `json:"container_mode,omitempty" yaml:"container_mode,omitempty"`
 	SigningLevel   SigningLevel   `json:"signing_level"          yaml:"signing_level"`
 	Homebrew       bool           `json:"homebrew"               yaml:"homebrew"`
 	Snap           bool           `json:"snap"                   yaml:"snap"`
@@ -172,6 +173,13 @@ func (spc *SafeProjectConfig) validateEnums() error {
 			"Invalid CI provider",
 			string(spc.CIProvider),
 			"ci_provider",
+		},
+		{
+			spc.ContainerMode.IsValid(),
+			ErrInvalidConfig,
+			"Invalid container mode",
+			string(spc.ContainerMode),
+			"container_mode",
 		},
 		{
 			spc.FeatureLevel.IsValid(),

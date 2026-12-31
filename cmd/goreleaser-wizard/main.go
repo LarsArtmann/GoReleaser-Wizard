@@ -303,6 +303,7 @@ func addCommonFlags(cmd *cobra.Command) {
 	cmd.Flags().String("github-owner", "", "override GitHub repository owner (detected from git remote by default)")
 	cmd.Flags().String("github-repo", "", "override GitHub repository name (detected from git remote by default)")
 	cmd.Flags().String("ci-provider", "", "override CI provider: github, forgejo, dual, none")
+	cmd.Flags().String("buildflow-pin", "", "override BuildFlow flake pin (default: repo flake.lock or compiled pin)")
 }
 
 // applyGitHubOverrides forwards explicit --github-owner/--github-repo flags
@@ -314,6 +315,10 @@ func applyGitHubOverrides(cmd *cobra.Command) {
 
 	if repo := getStringFlag(cmd, "github-repo"); repo != "" {
 		types.SetGitHubRepoOverride(repo)
+	}
+
+	if pin := getStringFlag(cmd, "buildflow-pin"); pin != "" {
+		types.SetBuildFlowPinOverride(pin)
 	}
 }
 

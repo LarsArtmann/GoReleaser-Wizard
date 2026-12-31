@@ -141,6 +141,19 @@ jobs:
         with:
           go-version-file: 'go.mod'
           cache: true
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Install BuildFlow
+        run: |
+          nix --accept-flake-config profile install [[.BuildFlowPin]]
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: BuildFlow full gate
+        env:
+          BUILDFLOW_TELEMETRY_DISABLED: "true"
+        run: buildflow --build-mode full
 [[if .DockerEnabled]]
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -155,6 +168,12 @@ jobs:
       - name: Install Cosign
         uses: sigstore/cosign-installer@v3
 [[end]]
+      - name: Validate GoReleaser configuration
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: check
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:
@@ -162,6 +181,41 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+`
+
+// GitHubCITemplate is the GitHub Actions CI workflow template: the same
+// BuildFlow full gate the Forgejo CI template runs, installed from the
+// resolved BuildFlow flake pin.
+const GitHubCITemplate = `name: CI
+
+on:
+[[range .Triggers]]  [[.]]
+[[end]]
+
+permissions:
+  contents: read
+
+jobs:
+  buildflow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Install BuildFlow
+        run: |
+          nix --accept-flake-config profile install [[.BuildFlowPin]]
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: BuildFlow full gate
+        env:
+          BUILDFLOW_TELEMETRY_DISABLED: "true"
+        run: buildflow --build-mode full
 `
 
 // ForgejoCITemplate is the Forgejo Actions CI workflow template. It uses
@@ -232,6 +286,9 @@ jobs:
         run: |
           nix --accept-flake-config profile install [[.GoReleaserPin]]
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+
+      - name: Validate GoReleaser configuration
+        run: goreleaser check
 
       - name: Run GoReleaser
         env:
@@ -311,6 +368,24 @@ jobs:
 
       - name: Summary
         run: cat "$RUNNER_TEMP/release-check.txt" >> "$GITHUB_STEP_SUMMARY"
+`
+
+// NixContainerTemplate renders the go-standard `container` option block for
+// containerMode=nix-container: it replaces a hand-written Dockerfile and
+// GoReleaser dockers_v2 configuration with the fleet's nix2container image.
+const NixContainerTemplate = `# go-standard container option (paste into the go-standard block in flake.nix)
+# Requires inputs.go-nix-helpers.flakeModules.go-standard.
+# Build/load/push the image with:
+#   nix build .#{{.ProjectName}}-image
+#   nix run .#{{.ProjectName}}-image-load
+#   nix run .#{{.ProjectName}}-image-push
+{
+  container = {
+    enable = true;
+    imageName = "{{.ImageName}}";
+{{if .ExposePort}}    exposedPorts = [ "{{.ExposePort}}/tcp" ];
+{{end}}  };
+}
 `
 
 // DockerfileTemplate renders a Dockerfile for use with dockers_v2.

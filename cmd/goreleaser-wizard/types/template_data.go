@@ -56,6 +56,7 @@ type GitHubActionsTemplateData struct {
 	SigningEnabled bool
 	DockerRegistry string
 	DockerImage    string
+	BuildFlowPin   string
 }
 
 // Forgejo workflow generation pins. These are immutable flake refs verified
@@ -63,14 +64,14 @@ type GitHubActionsTemplateData struct {
 // upgrade pass, never a floating ref (reproducibility + runner bandwidth).
 const (
 	// BuildFlowNixPin is the pinned BuildFlow flake used as the CI gate.
-	BuildFlowNixPin = "github:LarsArtmann/BuildFlow/49ced3e0039a5f6e88028697bd779ec2f7f28826"
+	BuildFlowNixPin = "github:LarsArtmann/BuildFlow/17d9fffc2ccd8ab0933ed7b0d05a52320359568e"
 	// GoReleaserNixPin is the pinned nixpkgs revision providing goreleaser
 	// v2.17, the exact GoReleaser target of the generated configs.
 	GoReleaserNixPin = "github:NixOS/nixpkgs/3ec636362e1816bc2f0888fa0fa2c69f1bc9e504#goreleaser"
 	// WizardNixPin is the pinned GoReleaser-Wizard revision whose
 	// release-check command the readiness workflow runs. Bump it with every
 	// wizard release, after the release is pushed.
-	WizardNixPin = "github:LarsArtmann/GoReleaser-Wizard/5b77db0ff78fb3eb94db4fb534bc7fc5b85f13cc"
+	WizardNixPin = "github:LarsArtmann/GoReleaser-Wizard/f674b4427c7e357f5b9091ad9029f027ea5cb628"
 	// ForgejoRunnerLabel is the act_runner label of the self-hosted runner.
 	ForgejoRunnerLabel = "native"
 )
@@ -98,7 +99,7 @@ func NewForgejoWorkflowsTemplateData(config *domain.SafeProjectConfig) *ForgejoW
 	return &ForgejoWorkflowsTemplateData{
 		ProjectName:   config.ProjectName,
 		RunnerLabel:   ForgejoRunnerLabel,
-		BuildFlowPin:  BuildFlowNixPin,
+		BuildFlowPin:  BuildFlowPinForRepo("."),
 		GoReleaserPin: GoReleaserNixPin,
 		WizardPin:     WizardNixPin,
 		ForgejoURL:    domain.ForgejoInstanceURL,
@@ -204,6 +205,7 @@ func NewGitHubActionsTemplateData(config *domain.SafeProjectConfig) *GitHubActio
 		ProjectName:    config.ProjectName,
 		DockerEnabled:  config.DockerSupport.IsEnabled(),
 		SigningEnabled: config.SigningLevel.IsEnabled(),
+		BuildFlowPin:   BuildFlowPinForRepo("."),
 	}
 
 	if len(config.ActionsOn) > 0 {

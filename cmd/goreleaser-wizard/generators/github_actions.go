@@ -44,29 +44,6 @@ func (g *GitHubActionsGenerator) Generate(ctx context.Context) error {
 		return err
 	}
 
-	// Create template with custom delimiters to avoid GitHub Actions syntax conflict
-	tmpl := template.New("github-actions").Delims("[[", "]]")
-
-	tmpl, err := tmpl.Parse(templates.GitHubActionsTemplate)
-	if err != nil {
-		return domain.NewConfigError(
-			domain.ErrTemplateParsing,
-			"Failed to parse GitHub Actions template",
-			err.Error(),
-		).WithCause(err)
-	}
-
-	// Execute template
-	var output bytes.Buffer
-	if err := tmpl.Execute(&output, g.templateData); err != nil {
-		return domain.NewConfigError(
-			domain.ErrTemplateRendering,
-			"Failed to execute GitHub Actions template",
-			err.Error(),
-		).WithCause(err)
-	}
-
-	// Ensure .github/workflows directory exists
 	workflowDir := filepath.Join(".github", "workflows")
 	if err := os.MkdirAll(workflowDir, directoryPermission); err != nil {
 		return domain.NewFileError(
@@ -76,19 +53,54 @@ func (g *GitHubActionsGenerator) Generate(ctx context.Context) error {
 		).WithCause(err)
 	}
 
-	// Write workflow file
-	workflowPath := filepath.Join(workflowDir, "release.yml")
-	if err := WriteFile(workflowPath, output.Bytes(), filePermission); err != nil {
-		return domain.NewFileError(
-			domain.ErrFileOperation,
-			"Failed to write GitHub Actions workflow",
+	// Create templates with custom delimiters to avoid GitHub Actions syntax conflict
+	for _, file := range []struct {
+		name     string
+		template string
+	}{
+		{"ci.yml", templates.GitHubCITemplate},
+		{"release.yml", templates.GitHubActionsTemplate},
+	} {
+		output, renderErr := g.render(file.name, file.template)
+		if renderErr != nil {
+			return renderErr
+		}
+
+		if err := WriteFile(filepath.Join(workflowDir, file.name), output, filePermission); err != nil {
+			return domain.NewFileError(
+				domain.ErrFileOperation,
+				"Failed to write GitHub Actions workflow",
+				err.Error(),
+			).WithCause(err)
+		}
+	}
+
+	g.logger.Info("GitHub Actions workflows generated successfully", "dir", workflowDir)
+
+	return nil
+}
+
+// render parses and executes one GitHub Actions template with [[ ]] delimiters.
+func (g *GitHubActionsGenerator) render(name, templateText string) ([]byte, error) {
+	tmpl, err := template.New("github-actions-" + name).Delims("[[", "]]").Parse(templateText)
+	if err != nil {
+		return nil, domain.NewConfigError(
+			domain.ErrTemplateParsing,
+			"Failed to parse GitHub Actions template: "+name,
 			err.Error(),
 		).WithCause(err)
 	}
 
-	g.logger.Info("GitHub Actions workflow generated successfully", "path", workflowPath)
+	var output bytes.Buffer
+	if err := tmpl.Execute(&output, g.templateData); err != nil {
+		return nil, domain.NewConfigError(
+			domain.ErrTemplateRendering,
+			"Failed to execute GitHub Actions template: "+name,
+			err.Error(),
+		).WithCause(err)
+	}
 
-	return nil
+	return output.Bytes(), nil
 }
 
 // shouldGenerate checks if GitHub Actions should be generated.
@@ -97,8 +109,12 @@ func (g *GitHubActionsGenerator) shouldGenerate() bool {
 	return len(g.templateData.Triggers) > 0
 }
 
-// ValidateTemplate validates GitHub Actions template.
+// ValidateTemplate validates both GitHub Actions templates.
 func (g *GitHubActionsGenerator) ValidateTemplate() error {
+	if err := ValidateTemplateWithDelims("github-actions-ci", "[[", "]]", templates.GitHubCITemplate); err != nil {
+		return err
+	}
+
 	return ValidateTemplateWithDelims("github-actions", "[[", "]]", templates.GitHubActionsTemplate)
 }
 
@@ -128,17 +144,18 @@ func (g *GitHubActionsGenerator) Rollback(ctx context.Context) error {
 		return err
 	}
 
-	// Remove generated workflow
-	workflowPath := filepath.Join(".github", "workflows", "release.yml")
+	for _, name := range []string{"ci.yml", "release.yml"} {
+		workflowPath := filepath.Join(".github", "workflows", name)
 
-	err := removeGeneratedFile(
-		g.logger,
-		workflowPath,
-		"Failed to remove generated workflow",
-		"Removed generated workflow",
-	)
-	if err != nil {
-		return err
+		err := removeGeneratedFile(
+			g.logger,
+			workflowPath,
+			"Failed to remove generated workflow",
+			"Removed generated workflow",
+		)
+		if err != nil {
+			return err
+		}
 	}
 
 	removeEmptyDirectories(g.logger, []string{

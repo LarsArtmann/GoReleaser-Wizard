@@ -80,6 +80,10 @@ func (te *TemplateEscaper) EscapeYAML(value string) string {
 
 // EscapeShell escapes values for safe shell command usage.
 func (te *TemplateEscaper) EscapeShell(value string) string {
+	if value == "" {
+		return ""
+	}
+
 	value = sanitizeOr(value, "")
 
 	// Check for dangerous shell patterns
@@ -112,6 +116,10 @@ func (te *TemplateEscaper) EscapeGitHubActions(value string) string {
 
 // EscapeJSON escapes values for JSON output.
 func (te *TemplateEscaper) EscapeJSON(value string) string {
+	if value == "" {
+		return `""`
+	}
+
 	value = sanitizeOr(value, `""`)
 
 	// JSON escaping

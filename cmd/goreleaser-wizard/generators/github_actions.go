@@ -82,7 +82,7 @@ func (g *GitHubActionsGenerator) Generate(ctx context.Context) error {
 
 // render parses and executes one GitHub Actions template with [[ ]] delimiters.
 func (g *GitHubActionsGenerator) render(name, templateText string) ([]byte, error) {
-	tmpl, err := template.New("github-actions-" + name).Delims("[[", "]]").Parse(templateText)
+	tmpl, err := template.New("github-actions-"+name).Delims("[[", "]]").Parse(templateText)
 	if err != nil {
 		return nil, domain.NewConfigError(
 			domain.ErrTemplateParsing,

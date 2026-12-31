@@ -212,7 +212,8 @@ func NewGitHubActionsTemplateData(config *domain.SafeProjectConfig) *GitHubActio
 	if len(config.ActionsOn) > 0 {
 		triggers := make([]string, 0, len(config.ActionsOn))
 		for _, trigger := range config.ActionsOn {
-			triggers = append(triggers, trigger.GitHubPattern())
+			pattern := trigger.GitHubPattern()
+			triggers = append(triggers, strings.ReplaceAll(pattern, "\n", "\n  "))
 		}
 
 		data.Triggers = triggers

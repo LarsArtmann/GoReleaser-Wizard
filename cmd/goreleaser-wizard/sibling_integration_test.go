@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -58,6 +59,34 @@ func TestGitHubActionsReleaseHasBuildFlowAndGoReleaserChecks(t *testing.T) {
 	} {
 		if !strings.Contains(content, want) {
 			t.Errorf("release.yml missing %q\n---\n%s", want, content)
+		}
+	}
+}
+
+func TestGeneratedGitHubWorkflowsPassActionLint(t *testing.T) {
+	binary, err := exec.LookPath("actionlint")
+	if err != nil {
+		t.Skip("actionlint not in PATH")
+	}
+
+	t.Chdir(t.TempDir())
+
+	cfg := baseTestProjectConfig()
+	cfg.ProjectName = "lint-app"
+	cfg.BinaryName = "lint-app"
+	cfg.MainPath = "."
+	cfg.DockerSupport = domain.DockerSupportBoth
+	cfg.DockerRegistry = domain.DockerRegistryGitHub
+	cfg.SigningLevel = domain.SigningLevelBasic
+
+	if err := generateGitHubActions(&cfg, quietLogger()); err != nil {
+		t.Fatalf("generateGitHubActions() failed: %v", err)
+	}
+
+	for _, name := range []string{"ci.yml", "release.yml"} {
+		path := filepath.Join(".github", "workflows", name)
+		if out, lintErr := exec.Command(binary, path).CombinedOutput(); lintErr != nil {
+			t.Errorf("actionlint %s failed: %v\n%s", name, lintErr, out)
 		}
 	}
 }

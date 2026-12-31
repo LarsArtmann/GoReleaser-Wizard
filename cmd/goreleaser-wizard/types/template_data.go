@@ -183,7 +183,7 @@ func NewGoReleaserTemplateData(config *domain.SafeProjectConfig) *GoReleaserTemp
 		data.BuildTags = tags
 	}
 
-	if config.DockerSupport.IsEnabled() {
+	if config.DockerSupport.IsEnabled() && !config.ContainerMode.IsNix() {
 		data.DockerEnabled = true
 		data.DockerRegistry = config.DockerRegistry.GetURL()
 		data.DockerImage = config.GetDockerImageName()
@@ -204,7 +204,7 @@ func NewGoReleaserTemplateData(config *domain.SafeProjectConfig) *GoReleaserTemp
 func NewGitHubActionsTemplateData(config *domain.SafeProjectConfig) *GitHubActionsTemplateData {
 	data := &GitHubActionsTemplateData{
 		ProjectName:    config.ProjectName,
-		DockerEnabled:  config.DockerSupport.IsEnabled(),
+		DockerEnabled:  config.DockerSupport.IsEnabled() && !config.ContainerMode.IsNix(),
 		SigningEnabled: config.SigningLevel.IsEnabled(),
 		BuildFlowPin:   BuildFlowPinForRepo("."),
 	}

@@ -131,4 +131,5 @@ func (g *DockerfileGenerator) Rollback(ctx context.Context) error {
 // UpdateConfig updates generator configuration.
 func (g *DockerfileGenerator) UpdateConfig(config *domain.SafeProjectConfig) {
 	g.templateData = createDockerfileTemplateData(config)
+	g.containerMode = config.ContainerMode
 }

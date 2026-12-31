@@ -100,6 +100,8 @@ goreleaser-wizard init
 | `--github-owner` | git remote    | Override GitHub repository owner                                                                 |
 | `--github-repo`  | git remote    | Override GitHub repository name                                                                  |
 | `--ci-provider`  | `github`      | `github`, `forgejo`, `dual`, or `none` -- selects the generated workflow set and release targets |
+| `--buildflow-pin`| repo `flake.lock` / compiled pin | Override the BuildFlow flake pin installed by the generated CI and release gates |
+| `--container-mode`| `goreleaser-dockerfile` | `goreleaser-dockerfile` (Dockerfile + `dockers_v2`) or `nix-container` (go-standard `container` block, no Dockerfile) |
 
 When stdout is not a terminal, `init` prints a helpful message with the non-interactive flag.
 
@@ -126,6 +128,8 @@ goreleaser-wizard generate \
 | `--github-owner` | git remote    | Override GitHub repository owner                                                                 |
 | `--github-repo`  | git remote    | Override GitHub repository name                                                                  |
 | `--ci-provider`  | `github`      | `github`, `forgejo`, `dual`, or `none` -- selects the generated workflow set and release targets |
+| `--buildflow-pin`| repo `flake.lock` / compiled pin | Override the BuildFlow flake pin installed by the generated CI and release gates |
+| `--container-mode`| `goreleaser-dockerfile` | `goreleaser-dockerfile` (Dockerfile + `dockers_v2`) or `nix-container` (go-standard `container` block, no Dockerfile) |
 
 Forgejo example:
 
@@ -134,7 +138,14 @@ goreleaser-wizard generate --ci-provider forgejo \
   --project-name my-project --binary-name my-app --project-type cli
 ```
 
-This emits `.forgejo/workflows/ci.yml` + `release.yml` and a `.goreleaser.yaml` with `gitea_urls` (releases target your Forgejo instance; inside Forgejo Actions `secrets.GITHUB_TOKEN` is the Forgejo API token). Workflow pins (BuildFlow flake rev, goreleaser v2.17.1) are deliberate -- see `cmd/goreleaser-wizard/types/template_data.go`.
+This emits `.forgejo/workflows/ci.yml` + `release.yml` and a `.goreleaser.yaml` with `gitea_urls` (releases target your Forgejo instance; inside Forgejo Actions `secrets.GITHUB_TOKEN` is the Forgejo API token). GitHub mode also emits `.github/workflows/ci.yml` and `release.yml`; both carry the BuildFlow full gate (`buildflow --build-mode full`, telemetry disabled) and the release workflow runs `goreleaser check` before release. Workflow pins (BuildFlow flake rev, goreleaser v2.17.1) are resolved in this order: `--buildflow-pin`, a BuildFlow input in the target repo's `flake.lock`, then the compiled constant -- see `cmd/goreleaser-wizard/types/template_data.go` and `types/pins.go`.
+
+### Container mode
+
+`--container-mode` chooses how a Docker-enabled project ships its image:
+
+- `goreleaser-dockerfile` (default): emits `Dockerfile` and `dockers_v2` in `.goreleaser.yaml`.
+- `nix-container`: suppresses `Dockerfile` and `dockers_v2`, and writes `nix/container.nix` — a go-standard `container = { enable = true; imageName = ...; exposedPorts = [...]; }` block to paste into the flake's go-standard block (built with `nix build .#<pname>-image`, loaded/pushed with the generated `-image-load` / `-image-push` apps). Requires go-nix-helpers' go-standard module.
 
 ### `validate` -- Check Configuration
 
@@ -174,7 +185,7 @@ Modern GoReleaser v2.17 configuration: multi-platform builds, archives with Wind
 
 ### `.github/workflows/release.yml` and/or `.forgejo/workflows/`
 
-Tag-triggered release workflow on `ubuntu-latest` (GitHub) or your Forgejo Actions runner (default label `native`): checkout with full history, Go from `go.mod`, Docker buildx + registry login when Docker is enabled, cosign installer when signing is enabled, then `goreleaser release --clean`. `--ci-provider` picks the family: `github` (default, byte-identical to legacy output), `forgejo` (`.forgejo/workflows/ci.yml` + `release.yml`, goreleaser targets Forgejo via `gitea_urls`), `dual` (both sets), `none` (no workflows).
+Tag-triggered release workflow on `ubuntu-latest` (GitHub) or your Forgejo Actions runner (default label `native`): checkout with full history, Go from `go.mod`, the BuildFlow full gate (`buildflow --build-mode full`, telemetry disabled), Docker buildx + registry login when Docker is enabled (and not `nix-container`), cosign installer when signing is enabled, `goreleaser check`, then `goreleaser release --clean`. `--ci-provider` picks the family: `github` (default, `.github/workflows/ci.yml` + `release.yml`), `forgejo` (`.forgejo/workflows/ci.yml` + `release.yml`, goreleaser targets Forgejo via `gitea_urls`), `dual` (both sets), `none` (no workflows).
 
 ### `Dockerfile`
 

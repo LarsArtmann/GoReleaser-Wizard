@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -121,6 +122,15 @@ func validateGitHubActions(results *ValidationResults) {
 	}
 
 	results.ActionsValid = true
+
+	if content, readErr := os.ReadFile(workflowPath); readErr == nil &&
+		!strings.Contains(string(content), "buildflow --build-mode full") {
+		results.AddWarning(NewValidationError(
+			"WORKFLOW_WITHOUT_BUILDFLOW_GATE",
+			"Release workflow has no BuildFlow gate",
+			"Add the BuildFlow full gate (`buildflow --build-mode full`) before GoReleaser runs; or regenerate the workflow with goreleaser-wizard.",
+		).WithContext(workflowPath))
+	}
 }
 
 // validateProjectStructure validates project structure.
